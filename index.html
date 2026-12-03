@@ -183,6 +183,19 @@ const MOL = {
   amine3:  mol([[20,47,46,62],[46,62,72,47,0,0,T],[72,47,98,62,0,T,0],[72,47,72,17,0,T,0]], [[72,47,"N"]]),
   imine:   mol([[20,75,46,60],[46,60,72,75],[46,60,46,30,2,0,T],[46,30,72,15,0,T,0]], [[46,30,"N"]]),
   acetal:  mol([[20,50,46,35],[46,35,72,50,0,0,T],[72,50,98,35,0,T,0],[46,35,46,5,0,0,T],[46,5,72,-10,0,T,0]], [[72,50,"O"],[46,5,"O"]]),
+  arene: (() => {
+    const c=[85,50], r=32, p=[...Array(6)].map((_,k)=>{const a=(-90+60*k)*Math.PI/180; return [c[0]+r*Math.cos(a), c[1]+r*Math.sin(a)];});
+    const ring = p.map((v,k)=>{const n=p[(k+1)%6]; return [v[0],v[1],n[0],n[1], k%2===0 ? 3 : 0];});
+    return mol([...ring, [p[0][0],p[0][1],p[0][0],p[0][1]-30]], []);
+  })(),
+  nitro:   mol([[20,75,46,60],[46,60,72,75],[46,60,46,32,0,0,T],[46,32,22,16,2,T,T],[46,32,70,16,0,T,T]], [[46,32,"N⁺"],[22,16,"O"],[70,16,"O⁻"]]),
+  dihalo:  mol([[20,75,46,60],[46,60,72,75],[46,60,28,34,0,0,T],[46,60,64,34,0,0,T]], [[28,34,"Cl"],[64,34,"Cl"]]),
+  trihalo: mol([[20,62,46,47],[46,47,72,62],[72,62,72,32,0,0,T],[72,62,100,62,0,0,T],[72,62,72,92,0,0,T]], [[72,32,"Cl"],[100,62,"Cl"],[72,92,"Cl"]]),
+  magnesien:mol([[20,62,46,47],[46,47,72,62,0,0,T]], [[72,62,"MgI"]]),
+  lithien: mol([[20,62,46,47],[46,47,72,62],[72,62,98,47],[98,47,124,62,0,0,T]], [[124,62,"Li"]]),
+  sel:     mol([[20,50,46,35],[46,35,72,50],[72,50,72,80,2,0,T],[72,50,98,35,0,0,T]], [[72,80,"O"],[98,35,"O⁻"],[130,35,"Na⁺"]]),
+  amide2:  mol([[20,50,46,35],[46,35,72,50],[72,50,72,80,2,0,T],[72,50,98,35,0,0,T],[98,35,124,50,0,T,0]], [[72,80,"O"],[98,35,"N"],[98,15,"H"]]),
+  amide3:  mol([[20,50,46,35],[46,35,72,50],[72,50,72,80,2,0,T],[72,50,98,35,0,0,T],[98,35,124,50,0,T,0],[98,35,98,5,0,T,0]], [[72,80,"O"],[98,35,"N"]]),
 };
 
 // ---------- paquet de départ : chimie organique L2 ----------
@@ -203,6 +216,18 @@ const FONCTIONS_V3 = [
   ["Fonctions",Q_FCT,"Imine : double liaison C=N.\nIci : N-méthylpropan-2-imine.",MOL.imine],
   ["Fonctions",Q_FCT,"Acétal : un même carbone porte deux groupes –OR.\nIci : 1,1-diméthoxyéthane.",MOL.acetal],
 ];
+// fonctions ajoutées avec la version 4 du paquet (notes S1.1 et livre, chapitre 7)
+const FONCTIONS_V4 = [
+  ["Fonctions",Q_FCT,"Dérivé benzénique (arène) : cycle benzénique, 6 C avec alternance simple/double. Ce n'est pas un alcène.\nIci : méthylbenzène (toluène).",MOL.arene],
+  ["Fonctions",Q_FCT,"Nitro : groupe –NO2 sur un carbone (N porte une charge +, un O une charge −). Fonction monovalente : le C n'est lié qu'au N.\nIci : 2-nitropropane.",MOL.nitro],
+  ["Fonctions",Q_FCT,"Dihalogéno : deux halogènes sur le même carbone (CX2). Fonction divalente.\nIci : 2,2-dichloropropane.",MOL.dihalo],
+  ["Fonctions",Q_FCT,"Trihalogéno : trois halogènes sur le même carbone (CX3). Fonction trivalente.\nIci : 1,1,1-trichloropropane.",MOL.trihalo],
+  ["Fonctions",Q_FCT,"Organomagnésien (organométallique R–Mg–X) : liaison carbone-métal. Nom : halogénure d'alkylmétal.\nIci : iodure d'éthylmagnésium.",MOL.magnesien],
+  ["Fonctions",Q_FCT,"Organolithien (organométallique sans halogène) : liaison carbone-métal. Nom : alkyl + métal.\nIci : butyllithium.",MOL.lithien],
+  ["Fonctions",Q_FCT,"Sel d'acide carboxylique (carboxylate) : R–COO^- M^+, le H de l'acide est remplacé par un métal. Liaison ionique, nommé comme un ester.\nIci : propanoate de sodium.",MOL.sel],
+  ["Fonctions",Q_FCT,"Amide secondaire : R–CO–NH–R', l'azote porte un H et un groupe carboné.\nIci : N-méthylpropanamide.",MOL.amide2],
+  ["Fonctions",Q_FCT,"Amide tertiaire : R–CO–NR'R'', l'azote porte deux groupes carbonés et aucun H.\nIci : N,N-diméthylpropanamide.",MOL.amide3],
+];
 const EXAMPLES = [
   ["Fonctions",Q_FCT,"Alcool : groupe hydroxyle –OH porté par un carbone sp^3.\nIci : propan-1-ol.",MOL.alcool],
   ["Fonctions",Q_FCT,"Aldéhyde : groupe carbonyle C=O en bout de chaîne (porte un H).\nIci : propanal.",MOL.aldehyde],
@@ -212,6 +237,7 @@ const EXAMPLES = [
   ["Fonctions",Q_FCT,"Amide : R–CO–NH2.\nIci : propanamide.",MOL.amide],
   ["Fonctions",Q_FCT,"Amine primaire : groupe –NH2 sur un carbone.\nIci : propan-1-amine.",MOL.amine],
   ...FONCTIONS_V3,
+  ...FONCTIONS_V4,
   ["Stéréochimie","Qu'est-ce qu'un carbone asymétrique ?","Un carbone sp^3 lié à 4 substituants tous différents. On le note souvent C*."],
   ["Stéréochimie","Règles CIP : comment classer les substituants ?","Par numéro atomique décroissant des atomes directement liés. En cas d'égalité, on compare les atomes suivants, sphère par sphère. Une double liaison compte comme deux liaisons simples (atomes dupliqués)."],
   ["Stéréochimie","Comment attribuer R ou S à un C* ?","On place le substituant de priorité 4 vers l'arrière, puis on tourne 1 → 2 → 3.\nSens horaire = R, sens antihoraire = S."],
@@ -233,7 +259,7 @@ const EXAMPLES = [
 ];
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
-const DECK_VERSION = 3;
+const DECK_VERSION = 4;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 let state = { cards: [], v: DECK_VERSION };
@@ -273,7 +299,8 @@ function migrate(){
   if (from < 2) state.cards = state.cards.filter(c => !(OLD_Q.includes(c.q) && !c.ok && !c.ko));
   const have = new Set(state.cards.map(c => c.q + "|" + c.a));
   // depuis la v2, on n'ajoute que les nouvelles cartes : celles que tu as supprimées ne reviennent pas
-  const added = from >= 2 ? new Set(FONCTIONS_V3.map(([, q, a]) => q + "|" + a)) : null;
+  const NEW = { 3: FONCTIONS_V3, 4: FONCTIONS_V4 };
+  const added = from >= 2 ? new Set(Object.entries(NEW).filter(([v]) => +v > from).flatMap(([, l]) => l).map(([, q, a]) => q + "|" + a)) : null;
   state.cards.push(...fromExamples().filter(c => !have.has(c.q + "|" + c.a) && (!added || added.has(c.q + "|" + c.a))));
   state.v = DECK_VERSION;
   return true;
