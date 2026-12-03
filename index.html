@@ -198,7 +198,7 @@ const MOL = {
   amide3:  mol([[20,50,46,35],[46,35,72,50],[72,50,72,80,2,0,T],[72,50,98,35,0,0,T],[98,35,124,50,0,T,0],[98,35,98,5,0,T,0]], [[72,80,"O"],[98,35,"N"]]),
 };
 
-// ---------- paquet de départ : chimie organique L2 ----------
+// ---------- paquet de départ : fonctions chimiques ----------
 const Q_FCT = "Quelle fonction chimique est représentée ?";
 // fonctions ajoutées avec la version 3 du paquet
 const FONCTIONS_V3 = [
@@ -238,28 +238,25 @@ const EXAMPLES = [
   ["Fonctions",Q_FCT,"Amine primaire : groupe –NH2 sur un carbone.\nIci : propan-1-amine.",MOL.amine],
   ...FONCTIONS_V3,
   ...FONCTIONS_V4,
-  ["Stéréochimie","Qu'est-ce qu'un carbone asymétrique ?","Un carbone sp^3 lié à 4 substituants tous différents. On le note souvent C*."],
-  ["Stéréochimie","Règles CIP : comment classer les substituants ?","Par numéro atomique décroissant des atomes directement liés. En cas d'égalité, on compare les atomes suivants, sphère par sphère. Une double liaison compte comme deux liaisons simples (atomes dupliqués)."],
-  ["Stéréochimie","Comment attribuer R ou S à un C* ?","On place le substituant de priorité 4 vers l'arrière, puis on tourne 1 → 2 → 3.\nSens horaire = R, sens antihoraire = S."],
-  ["Stéréochimie","Énantiomères ou diastéréoisomères : quelle différence ?","Énantiomères : images l'un de l'autre dans un miroir, non superposables (tous les C* inversés).\nDiastéréoisomères : stéréoisomères qui ne sont pas énantiomères."],
-  ["Stéréochimie","Nombre maximal de stéréoisomères pour n carbones asymétriques ?","2^{n}, ou moins s'il existe une forme méso."],
-  ["Stéréochimie","Qu'est-ce qu'un composé méso ?","Un composé qui possède des C* mais qui est achiral grâce à un plan de symétrie interne. Il n'a pas d'activité optique."],
-  ["Substitution et élimination","SN2 : mécanisme et stéréochimie ?","Une seule étape concertée : le nucléophile attaque à l'opposé du groupe partant.\nInversion de configuration (inversion de Walden).\nv = k[RX][Nu^-]"],
-  ["Substitution et élimination","SN1 : mécanisme et stéréochimie ?","Deux étapes : départ du groupe partant (carbocation plan), puis attaque du nucléophile des deux côtés.\nRacémisation, au moins partielle.\nv = k[RX]"],
-  ["Substitution et élimination","Quels substrats et solvants favorisent SN1 et SN2 ?","SN1 : carbone tertiaire (carbocation stabilisé), solvant polaire protique.\nSN2 : carbone primaire (peu encombré), solvant polaire aprotique, bon nucléophile."],
-  ["Substitution et élimination","Condition géométrique de l'E2 ?","Le H arraché et le groupe partant doivent être en position anti-périplanaire."],
-  ["Substitution et élimination","Règle de Zaïtsev ?","Lors d'une élimination, l'alcène majoritaire est le plus substitué, donc le plus stable."],
-  ["Additions","Addition de HBr sur le propène : règle et produit majoritaire ?","Règle de Markovnikov : H se fixe sur le carbone le plus hydrogéné, en passant par le carbocation le plus stable.\nProduit : 2-bromopropane."],
-  ["Additions","Addition de HBr sur le propène en présence de peroxydes ?","Mécanisme radicalaire, orientation anti-Markovnikov.\nProduit : 1-bromopropane."],
-  ["Effets électroniques","Effet inductif et effet mésomère : quelle différence ?","Inductif (I) : polarisation des liaisons σ due à l'électronégativité, s'atténue vite avec la distance.\nMésomère (M) : délocalisation d'électrons π ou de doublets non liants le long d'un système conjugué."],
-  ["Effets électroniques","Ce composé est-il aromatique ? Pourquoi ?","Oui, c'est le benzène : cycle plan, entièrement conjugué, avec 6 électrons π.\nIl respecte la règle de Hückel 4n+2 (n = 1).",MOL.benzene],
-  ["Carbonyles","Pourquoi le carbone d'un C=O est-il électrophile ?","L'oxygène, plus électronégatif, attire les électrons de la double liaison : le carbone porte une charge partielle δ+."],
-  ["Carbonyles","RMgX + cétone, puis hydrolyse acide : quel produit ?","Un alcool tertiaire. Le carbone de R (nucléophile) attaque le carbone du C=O (électrophile)."],
-  ["Carbonyles","Estérification de Fischer : bilan et caractéristiques ?","Acide carboxylique + alcool ⇌ ester + eau, catalysée par un acide (H2SO4).\nRéaction lente et limitée. On déplace l'équilibre avec un excès de réactif ou en éliminant l'eau."],
 ];
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
-const DECK_VERSION = 4;
+// depuis la version 5 : on ne garde que les fonctions chimiques.
+// Les cartes par défaut sur d'autres sujets sont retirées partout (cet appareil, la synchro, les autres appareils).
+const DROP_Q = new Set([
+  ...OLD_Q.filter(q => q !== "Quel groupe caractéristique définit un acide carboxylique ?"),
+  "Qu'est-ce qu'un carbone asymétrique ?","Règles CIP : comment classer les substituants ?","Comment attribuer R ou S à un C* ?","Énantiomères ou diastéréoisomères : quelle différence ?","Nombre maximal de stéréoisomères pour n carbones asymétriques ?","Qu'est-ce qu'un composé méso ?","SN2 : mécanisme et stéréochimie ?","SN1 : mécanisme et stéréochimie ?","Quels substrats et solvants favorisent SN1 et SN2 ?","Condition géométrique de l'E2 ?","Règle de Zaïtsev ?","Addition de HBr sur le propène : règle et produit majoritaire ?","Addition de HBr sur le propène en présence de peroxydes ?","Effet inductif et effet mésomère : quelle différence ?","Ce composé est-il aromatique ? Pourquoi ?","Pourquoi le carbone d'un C=O est-il électrophile ?","RMgX + cétone, puis hydrolyse acide : quel produit ?","Estérification de Fischer : bilan et caractéristiques ?",
+]);
+const isDropped = c => c.chap !== "Fonctions" && DROP_Q.has(c.q);
+// retire ces cartes et le note, pour que la synchro les retire aussi ailleurs
+function dropDefaults(st){
+  const now = Date.now();
+  st.deleted = st.deleted || {};
+  const before = st.cards.length;
+  st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
+  return st.cards.length !== before;
+}
+const DECK_VERSION = 5;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 let state = { cards: [], v: DECK_VERSION };
@@ -296,7 +293,7 @@ const fromExamples = () => EXAMPLES.map(([chap,q,a,qImg], i) => ({ id: "ex" + DE
 function migrate(){
   const from = state.v || 0;
   if (from >= DECK_VERSION) return false;
-  if (from < 2) state.cards = state.cards.filter(c => !(OLD_Q.includes(c.q) && !c.ok && !c.ko));
+  dropDefaults(state);
   const have = new Set(state.cards.map(c => c.q + "|" + c.a));
   // depuis la v2, on n'ajoute que les nouvelles cartes : celles que tu as supprimées ne reviennent pas
   const NEW = { 3: FONCTIONS_V3, 4: FONCTIONS_V4 };
@@ -443,6 +440,10 @@ function mergeDecks(local, remote){
     }
   });
   cards = cards.filter(c => !deleted[c.id] || deleted[c.id] < (c.t || 0));
+  // une carte par défaut hors fonctions venue d'un appareil pas encore à jour est retirée aussi
+  const out = { cards, deleted };
+  dropDefaults(out);
+  cards = out.cards;
   return { cards, deleted, v: Math.max(local.v || 0, remote.v || 0) };
 }
 
@@ -648,7 +649,7 @@ function renderSession(){
 }
 
 function renderList(){
-  if (!state.cards.length) return `<div class="empty">Aucune carte.<br><br><div class="form-actions"><button class="primary" id="add">Nouvelle carte</button><button class="ghost" id="examples">Ajouter le paquet de chimie organique</button></div></div>`;
+  if (!state.cards.length) return `<div class="empty">Aucune carte.<br><br><div class="form-actions"><button class="primary" id="add">Nouvelle carte</button><button class="ghost" id="examples">Ajouter le paquet des fonctions chimiques</button></div></div>`;
   const groups = chapters().map(ch => {
     const items = state.cards.filter(c => (c.chap || "Sans chapitre") === ch);
     return `<div class="chapter-h"><p class="eyebrow">${esc(ch)}</p><span class="hint">${items.length}</span></div>
@@ -671,7 +672,7 @@ function renderForm(){
   const c = ui.editing;
   return `<form class="form" id="form">
     <p class="eyebrow">${c.id ? "Modifier la carte" : "Nouvelle carte"}</p>
-    <label>Chapitre<input id="f-chap" list="chap-list" value="${esc(c.chap || "")}" placeholder="ex : Stéréochimie"><datalist id="chap-list">${chapters().map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>
+    <label>Chapitre<input id="f-chap" list="chap-list" value="${esc(c.chap || "")}" placeholder="ex : Fonctions"><datalist id="chap-list">${chapters().map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>
     <label>Question<textarea id="f-q" placeholder="ex : Quelle fonction est représentée ?">${esc(c.q || "")}</textarea></label>
     ${imgField("qImg", "Image de la question (optionnel)")}
     <label>Réponse<textarea id="f-a" placeholder="ex : Ester R–COO–R'">${esc(c.a || "")}</textarea></label>
