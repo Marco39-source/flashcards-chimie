@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flashcards Chimie</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chimie">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eef2f6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+/* Layout : une colonne façon appli, onglets en haut, la carte de révision est une case du tableau périodique */
+:root{
+  --bg:#eef2f6; --surface:#ffffff; --ink:#14212e; --muted:#5b6b7b; --line:#d5dde6;
+  --accent:#1f5fd1; --accent-ink:#ffffff; --tile:#0f2740; --tile-ink:#e9f1fb;
+  --ok:#1d8a5b; --ok-soft:#dcf2e7; --ko:#c2412d; --ko-soft:#fbe3de;
+  --f-display:"Space Grotesk",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c141d; --surface:#152230; --ink:#e6edf5; --muted:#93a3b4; --line:#26384a;
+  --accent:#6ea2ff; --accent-ink:#0b1622; --tile:#1b3552; --tile-ink:#eef4fc;
+  --ok:#4cc38a; --ok-soft:#163a2a; --ko:#f07a64; --ko-soft:#43221c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c141d; --surface:#152230; --ink:#e6edf5; --muted:#93a3b4; --line:#26384a;
+  --accent:#6ea2ff; --accent-ink:#0b1622; --tile:#1b3552; --tile-ink:#eef4fc;
+  --ok:#4cc38a; --ok-soft:#163a2a; --ko:#f07a64; --ko-soft:#43221c; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 32px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:40px;height:40px;border-radius:6px;background:var(--tile);color:var(--tile-ink);display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:18px;position:relative}
+.logo small{position:absolute;top:2px;left:4px;font-size:8px;font-family:var(--f-mono);opacity:.75}
+h1{font-family:var(--f-display);font-size:22px;margin:0;letter-spacing:-.01em}
+.sync{font-size:12px;color:var(--muted)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.tabs button{border:0;background:transparent;color:var(--muted);font:600 15px var(--f-body);padding:10px;border-radius:9px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+button{font-family:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.eyebrow{font:600 12px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center}
+.box b{display:block;font:700 20px var(--f-display);font-variant-numeric:tabular-nums}
+.box span{font-size:11px;color:var(--muted)}
+.primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:15px;font-weight:600;font-size:17px;cursor:pointer;width:100%}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer}
+.hint{font-size:13px;color:var(--muted);margin:0}
+/* carte */
+.stage{perspective:1200px}
+.card{position:relative;width:100%;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .45s ease;border:0;padding:0;background:none;text-align:left;color:inherit;display:grid}
+.card.flipped{transform:rotateY(180deg)}
+.face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;padding:22px 20px 20px;display:flex;flex-direction:column;gap:12px;min-height:300px}
+.front{background:var(--tile);color:var(--tile-ink)}
+.back{background:var(--surface);border:2px solid var(--tile);transform:rotateY(180deg)}
+.face .meta{display:flex;justify-content:space-between;font:500 12px var(--f-mono);opacity:.8}
+.face .txt{flex:1;display:flex;align-items:center;font-size:21px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.back .txt{font-size:19px}
+.face .foot{font-size:13px;opacity:.7}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grade button{border:0;border-radius:12px;padding:16px;font-size:17px;font-weight:600;cursor:pointer}
+.ko{background:var(--ko-soft);color:var(--ko)}
+.okb{background:var(--ok-soft);color:var(--ok)}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.done{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px;text-align:center}
+.done .big{font:700 44px var(--f-display);font-variant-numeric:tabular-nums}
+/* liste */
+.list{display:flex;flex-direction:column;gap:8px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;cursor:pointer;text-align:left;color:inherit;font-size:15px;width:100%}
+.item .q{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.item .a{color:var(--muted);font-size:14px;min-width:0;overflow-wrap:anywhere;grid-column:1}
+.item .lvl{grid-row:1/3;grid-column:2;align-self:center;font:500 12px var(--f-mono);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.chapter-h{display:flex;justify-content:space-between;margin-top:6px}
+input,textarea,select{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:12px;font:16px var(--f-body)}
+textarea{min-height:90px;resize:vertical}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.form{display:flex;flex-direction:column;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.form-actions{display:flex;gap:10px;flex-wrap:wrap}
+.form-actions .primary{width:auto;flex:1}
+.danger{color:var(--ko);border-color:var(--ko)}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--muted)}
+sub,sup{font-size:.68em;line-height:0}
+/* structures : toujours sur fond blanc, comme sur une feuille */
+.mol{display:block;max-width:100%;max-height:170px;margin:0 auto;background:#ffffff;border-radius:10px;padding:8px;box-sizing:border-box;object-fit:contain}
+.face .mol{width:100%}
+.face .txt.with-img{font-size:18px;flex:0 0 auto}
+.face .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.item .thumb{grid-row:1/3;grid-column:2;width:56px;height:40px;object-fit:contain;background:#ffffff;border-radius:6px;padding:2px;box-sizing:border-box}
+.item.has-img{grid-template-columns:1fr auto auto}
+.item.has-img .lvl{grid-column:3}
+.imgfield{display:flex;flex-direction:column;gap:8px}
+.imgfield .mol{max-height:130px;margin:0}
+.imgfield .form-actions{align-items:center}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.err{color:var(--ko);font-size:13px;margin:0}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="logo"><small>6</small>C</div><h1>Flashcards Chimie</h1></div>
+    <span class="sync" id="sync">Chargement…</span>
+  </header>
+  <div class="tabs" role="tablist">
+    <button id="tab-rev" role="tab" aria-selected="true">Réviser</button>
+    <button id="tab-cards" role="tab" aria-selected="false">Mes cartes</button>
+  </div>
+  <main id="view"></main>
+</div>
+
+<script>
+// ---------- dessins de structures (formules topologiques) ----------
+const INK = "#1a2533";
+function seg(b){
+  const [x1,y1,x2,y2,dbl=0,ta=0,tb=0] = b;
+  const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy), ux=dx/L, uy=dy/L;
+  const line = (off, t1, t2) => {
+    const nx=-uy*off, ny=ux*off;
+    return `<line x1="${(x1+ux*t1+nx).toFixed(1)}" y1="${(y1+uy*t1+ny).toFixed(1)}" x2="${(x2-ux*t2+nx).toFixed(1)}" y2="${(y2-uy*t2+ny).toFixed(1)}"/>`;
+  };
+  if (dbl === 2) return line(3,ta,tb) + line(-3,ta,tb);      // double liaison centrée (C=O)
+  if (dbl === 3) return line(0,ta,tb) + line(5,ta+5,tb+5);    // double liaison de cycle (trait intérieur)
+  return line(0,ta,tb);
+}
+function mol(bonds, labels, w = 170, h = 100){
+  const lab = labels.map(([x,y,t]) => `<text x="${t.length>1 ? x-5.5 : x}" y="${y}" text-anchor="${t.length>1 ? "start" : "middle"}" dominant-baseline="central">${t}</text>`).join("");
+  const xs = bonds.flatMap(b => [b[0], b[2]]), ys = bonds.flatMap(b => [b[1], b[3]]);
+  labels.forEach(([x,y,t]) => { xs.push(x - 8, x + (t.length > 1 ? 22 : 8)); ys.push(y - 10, y + 10); });
+  const x0 = Math.min(...xs) - 10, y0 = Math.min(...ys) - 10;
+  w = Math.max(...xs) + 10 - x0; h = Math.max(...ys) + 10 - y0;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" width="${Math.round(w*2)}" height="${Math.round(h*2)}"><g stroke="${INK}" stroke-width="2.2" stroke-linecap="round" fill="none">${bonds.map(seg).join("")}</g><g fill="${INK}" font-family="Helvetica, Arial, sans-serif" font-size="16">${lab}</g></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+const T = 9; // retrait des liaisons devant une étiquette
+const MOL = {
+  alcool:  mol([[20,62,46,47],[46,47,72,62],[72,62,98,47,0,0,T]], [[98,47,"OH"]]),
+  amine:   mol([[20,62,46,47],[46,47,72,62],[72,62,98,47,0,0,T]], [[98,47,"NH₂"]]),
+  aldehyde:mol([[20,50,46,35],[46,35,72,50],[72,50,98,35,2,0,T],[72,50,72,80,0,0,T]], [[98,35,"O"],[72,80,"H"]]),
+  cetone:  mol([[20,75,46,60],[46,60,72,75],[72,75,98,60],[46,60,46,30,2,0,T]], [[46,30,"O"]]),
+  acide:   mol([[20,50,46,35],[46,35,72,50],[72,50,72,80,2,0,T],[72,50,98,35,0,0,T]], [[72,80,"O"],[98,35,"OH"]]),
+  ester:   mol([[20,50,46,35],[46,35,72,50],[72,50,72,80,2,0,T],[72,50,98,35,0,0,T],[98,35,124,50,0,T,0],[124,50,150,35]], [[72,80,"O"],[98,35,"O"]]),
+  amide:   mol([[20,50,46,35],[46,35,72,50],[72,50,72,80,2,0,T],[72,50,98,35,0,0,T]], [[72,80,"O"],[98,35,"NH₂"]]),
+  benzene: (() => {
+    const c=[85,50], r=32, p=[...Array(6)].map((_,k)=>{const a=(-90+60*k)*Math.PI/180; return [c[0]+r*Math.cos(a), c[1]+r*Math.sin(a)];});
+    return mol(p.map((v,k)=>{const n=p[(k+1)%6]; return [v[0],v[1],n[0],n[1], k%2===0 ? 3 : 0];}), []);
+  })(),
+};
+
+// ---------- paquet de départ : chimie organique L2 ----------
+const Q_FCT = "Quelle fonction chimique est représentée ?";
+const EXAMPLES = [
+  ["Fonctions",Q_FCT,"Alcool : groupe hydroxyle –OH porté par un carbone sp^3.\nIci : propan-1-ol.",MOL.alcool],
+  ["Fonctions",Q_FCT,"Aldéhyde : groupe carbonyle C=O en bout de chaîne (porte un H).\nIci : propanal.",MOL.aldehyde],
+  ["Fonctions",Q_FCT,"Cétone : groupe carbonyle C=O entre deux carbones.\nIci : butanone.",MOL.cetone],
+  ["Fonctions",Q_FCT,"Acide carboxylique : groupe carboxyle –COOH.\nIci : acide propanoïque.",MOL.acide],
+  ["Fonctions",Q_FCT,"Ester : R–COO–R'.\nIci : propanoate d'éthyle.",MOL.ester],
+  ["Fonctions",Q_FCT,"Amide : R–CO–NH2.\nIci : propanamide.",MOL.amide],
+  ["Fonctions",Q_FCT,"Amine primaire : groupe –NH2 sur un carbone.\nIci : propan-1-amine.",MOL.amine],
+  ["Stéréochimie","Qu'est-ce qu'un carbone asymétrique ?","Un carbone sp^3 lié à 4 substituants tous différents. On le note souvent C*."],
+  ["Stéréochimie","Règles CIP : comment classer les substituants ?","Par numéro atomique décroissant des atomes directement liés. En cas d'égalité, on compare les atomes suivants, sphère par sphère. Une double liaison compte comme deux liaisons simples (atomes dupliqués)."],
+  ["Stéréochimie","Comment attribuer R ou S à un C* ?","On place le substituant de priorité 4 vers l'arrière, puis on tourne 1 → 2 → 3.\nSens horaire = R, sens antihoraire = S."],
+  ["Stéréochimie","Énantiomères ou diastéréoisomères : quelle différence ?","Énantiomères : images l'un de l'autre dans un miroir, non superposables (tous les C* inversés).\nDiastéréoisomères : stéréoisomères qui ne sont pas énantiomères."],
+  ["Stéréochimie","Nombre maximal de stéréoisomères pour n carbones asymétriques ?","2^{n}, ou moins s'il existe une forme méso."],
+  ["Stéréochimie","Qu'est-ce qu'un composé méso ?","Un composé qui possède des C* mais qui est achiral grâce à un plan de symétrie interne. Il n'a pas d'activité optique."],
+  ["Substitution et élimination","SN2 : mécanisme et stéréochimie ?","Une seule étape concertée : le nucléophile attaque à l'opposé du groupe partant.\nInversion de configuration (inversion de Walden).\nv = k[RX][Nu^-]"],
+  ["Substitution et élimination","SN1 : mécanisme et stéréochimie ?","Deux étapes : départ du groupe partant (carbocation plan), puis attaque du nucléophile des deux côtés.\nRacémisation, au moins partielle.\nv = k[RX]"],
+  ["Substitution et élimination","Quels substrats et solvants favorisent SN1 et SN2 ?","SN1 : carbone tertiaire (carbocation stabilisé), solvant polaire protique.\nSN2 : carbone primaire (peu encombré), solvant polaire aprotique, bon nucléophile."],
+  ["Substitution et élimination","Condition géométrique de l'E2 ?","Le H arraché et le groupe partant doivent être en position anti-périplanaire."],
+  ["Substitution et élimination","Règle de Zaïtsev ?","Lors d'une élimination, l'alcène majoritaire est le plus substitué, donc le plus stable."],
+  ["Additions","Addition de HBr sur le propène : règle et produit majoritaire ?","Règle de Markovnikov : H se fixe sur le carbone le plus hydrogéné, en passant par le carbocation le plus stable.\nProduit : 2-bromopropane."],
+  ["Additions","Addition de HBr sur le propène en présence de peroxydes ?","Mécanisme radicalaire, orientation anti-Markovnikov.\nProduit : 1-bromopropane."],
+  ["Effets électroniques","Effet inductif et effet mésomère : quelle différence ?","Inductif (I) : polarisation des liaisons σ due à l'électronégativité, s'atténue vite avec la distance.\nMésomère (M) : délocalisation d'électrons π ou de doublets non liants le long d'un système conjugué."],
+  ["Effets électroniques","Ce composé est-il aromatique ? Pourquoi ?","Oui, c'est le benzène : cycle plan, entièrement conjugué, avec 6 électrons π.\nIl respecte la règle de Hückel 4n+2 (n = 1).",MOL.benzene],
+  ["Carbonyles","Pourquoi le carbone d'un C=O est-il électrophile ?","L'oxygène, plus électronégatif, attire les électrons de la double liaison : le carbone porte une charge partielle δ+."],
+  ["Carbonyles","RMgX + cétone, puis hydrolyse acide : quel produit ?","Un alcool tertiaire. Le carbone de R (nucléophile) attaque le carbone du C=O (électrophile)."],
+  ["Carbonyles","Estérification de Fischer : bilan et caractéristiques ?","Acide carboxylique + alcool ⇌ ester + eau, catalysée par un acide (H2SO4).\nRéaction lente et limitée. On déplace l'équilibre avec un excès de réactif ou en éliminant l'eau."],
+];
+// questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
+const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
+const DECK_VERSION = 2;
+
+const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
+let state = { cards: [], v: DECK_VERSION };
+let ui = { tab: "rev", chap: "Toutes", session: null, editing: null, confirmDel: false, imgBusy: null, imgErr: "" };
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// H2O -> H₂O ; ^ -> exposant (Na^+, 10^-14, 2^{n}) ; SN1/SN2/E1/E2 gardés tels quels
+function chem(text){
+  let s = esc(text || "");
+  s = s.replace(/\bS_?N([12])\b/g, "S<sub>N</sub>$1").replace(/\bE([12])\b/g, "E⁠$1");
+  s = s.replace(/\^(\{([^}]*)\}|[+\-−]?[0-9]*[+\-−]?)/g, (m, g, inner) => "<sup>" + (inner ?? g) + "</sup>");
+  s = s.replace(/([A-Za-z\)\]])(\d+)(?![^<]*<\/sup>)/g, (m, a, d) => a + "<sub>" + d + "</sub>");
+  s = s.replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>");
+  return s;
+}
+function imgSrc(v){
+  if (typeof v !== "string") return "";
+  if (v.startsWith("asset:") && /^[A-Za-z0-9_-]+$/.test(v.slice(6))) return "/_blob/" + v.slice(6);
+  if (v.startsWith("data:image/")) return v;
+  return "";
+}
+const imgTag = (v, cls = "mol") => { const s = imgSrc(v); return s ? `<img class="${cls}" src="${esc(s)}" alt="Structure">` : ""; };
+
+const fromExamples = () => EXAMPLES.map(([chap,q,a,qImg]) => ({ id: uid(), chap, q, a, qImg: qImg || "", aImg: "", box: 0, ok: 0, ko: 0 }));
+
+function migrate(){
+  if (state.v === DECK_VERSION) return false;
+  state.cards = state.cards.filter(c => !(OLD_Q.includes(c.q) && !c.ok && !c.ko));
+  const have = new Set(state.cards.map(c => c.q + "|" + c.a));
+  state.cards.push(...fromExamples().filter(c => !have.has(c.q + "|" + c.a)));
+  state.v = DECK_VERSION;
+  return true;
+}
+
+// ---------- stockage (uniquement sur l'appareil, marche sans réseau) ----------
+const IDB_NAME = "flashcards-chimie";
+function idb(){ return new Promise((res, rej) => { const r = indexedDB.open(IDB_NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k){ const d = await idb(); return new Promise((res, rej) => { const q = d.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function idbSet(k, v){ const d = await idb(); return new Promise((res, rej) => { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+function setSync(t){ $("#sync").textContent = t; }
+let saveTimer = null;
+function save(){
+  state.updated = Date.now();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try { await idbSet("state", state); setSync("Sur cet iPhone"); }
+    catch(e){
+      try { localStorage.setItem("chimie-cards", JSON.stringify(state)); setSync("Sur cet iPhone"); }
+      catch(e2){ setSync("Mémoire pleine : exporte tes cartes"); }
+    }
+  }, 300);
+}
+async function boot(){
+  let saved = null;
+  try { saved = await idbGet("state"); } catch(e){}
+  if (!saved) { try { const v = localStorage.getItem("chimie-cards"); saved = v ? JSON.parse(v) : null; } catch(e){} }
+  state = saved && Array.isArray(saved.cards) ? saved : { cards: fromExamples(), v: DECK_VERSION };
+  if (migrate() || !saved) save(); else setSync("Sur cet iPhone");
+  render();
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+// ---------- images (gardées dans les cartes) ----------
+function loadImage(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { res(im); setTimeout(() => URL.revokeObjectURL(url), 1000); };
+    im.onerror = () => { URL.revokeObjectURL(url); rej("Format non reconnu. Essaie une image PNG, JPEG ou SVG."); };
+    im.src = url;
+  });
+}
+async function toJpeg(file, max, q){
+  const im = await loadImage(file);
+  const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+  const cx = cv.getContext("2d");
+  cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.drawImage(im, 0, 0, cv.width, cv.height);
+  return cv;
+}
+async function processFile(file){
+  const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
+  if (isSvg){
+    if (file.size > 300000) throw "Ce SVG est trop lourd (300 Ko max).";
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(await file.text());
+  }
+  return (await toJpeg(file, 900, 0.75)).toDataURL("image/jpeg", 0.75);
+}
+
+// ---------- sauvegarde ----------
+let backupMsg = "";
+const hasAsset = c => ["qImg","aImg"].some(k => typeof c[k] === "string" && c[k].startsWith("asset:"));
+async function inlineImages(cards){
+  const out = [];
+  for (const c of cards){
+    const d = { ...c };
+    for (const k of ["qImg","aImg"]){
+      if (typeof d[k] === "string" && d[k].startsWith("asset:")){
+        try {
+          const b = await (await fetch(imgSrc(d[k]))).blob();
+          d[k] = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
+        } catch(e){ d[k] = ""; }
+      }
+    }
+    out.push(d);
+  }
+  return out;
+}
+async function exportCards(){
+  try {
+    const cards = state.cards.some(hasAsset) ? await inlineImages(state.cards) : state.cards;
+    const data = JSON.stringify({ app: "flashcards-chimie", v: state.v, exported: Date.now(), cards });
+    const name = "cartes-chimie-" + new Date().toISOString().slice(0,10) + ".json";
+    await saveFile(name, data);
+    backupMsg = "Fichier enregistré : " + name;
+  } catch(e){
+    backupMsg = e && e.name === "AbortError" ? "Export annulé." : "L'export n'a pas abouti. Réessaie.";
+  }
+  render();
+}
+function backupHTML(){
+  return `<div class="form" style="margin-top:8px"><p class="eyebrow">Sauvegarde</p>
+    <p class="hint">Tes cartes sont gardées uniquement sur cet iPhone. Exporte-les de temps en temps dans Fichiers ou iCloud Drive pour ne rien perdre.</p>
+    <div class="form-actions"><button class="ghost" id="export">Exporter mes cartes</button>
+    <span class="ghost filebtn">Importer un fichier<input type="file" accept=".json,application/json" id="import" aria-label="Importer un fichier de cartes"></span></div>
+    ${backupMsg ? `<p class="hint">${esc(backupMsg)}</p>` : ""}</div>`;
+}
+async function saveFile(name, data){
+  const file = new File([data], name, { type: "application/json" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+const cleanImg = v => (typeof v === "string" && v.startsWith("data:image/")) ? v : "";
+async function importFile(file){
+  try {
+    const j = JSON.parse(await file.text());
+    if (!j || !Array.isArray(j.cards)) throw 0;
+    const incoming = j.cards.filter(c => c && typeof c === "object" && (c.q || c.qImg) && (c.a || c.aImg)).map(c => ({
+      id: String(c.id || uid()), chap: String(c.chap || "Sans chapitre"), q: String(c.q || ""), a: String(c.a || ""),
+      qImg: cleanImg(c.qImg), aImg: cleanImg(c.aImg), box: Math.max(0, Math.min(4, c.box|0)), ok: c.ok|0, ko: c.ko|0 }));
+    const ids = new Set(incoming.map(c => c.id)), keys = new Set(incoming.map(c => c.q + "|" + c.a));
+    state.cards = state.cards.filter(c => !ids.has(c.id) && !keys.has(c.q + "|" + c.a)).concat(incoming);
+    save();
+    backupMsg = incoming.length + " cartes importées.";
+  } catch(e){ backupMsg = "Ce fichier n'est pas une sauvegarde de cartes."; }
+  render();
+}
+
+// ---------- logique ----------
+const chapters = () => [...new Set(state.cards.map(c => c.chap || "Sans chapitre"))];
+const inChap = c => ui.chap === "Toutes" || (c.chap || "Sans chapitre") === ui.chap;
+
+function startSession(){
+  const pool = state.cards.filter(inChap);
+  if (!pool.length) return;
+  const shuffled = pool.map(c => [c.box + Math.random() * 0.9, c]).sort((a,b) => a[0]-b[0]).map(x => x[1]);
+  ui.session = { ids: shuffled.slice(0, 20).map(c => c.id), i: 0, flipped: false, ok: 0, ko: 0, retry: [] };
+  render();
+}
+
+function grade(known){
+  const s = ui.session, card = state.cards.find(c => c.id === s.ids[s.i]);
+  if (card){
+    if (known){ card.box = Math.min(4, (card.box|0) + 1); card.ok = (card.ok|0) + 1; s.ok++; }
+    else { card.box = 0; card.ko = (card.ko|0) + 1; s.ko++; s.retry.push(card.id); }
+    save();
+  }
+  s.i++; s.flipped = false;
+  render();
+}
+
+// ---------- rendu ----------
+function render(){
+  $("#tab-rev").setAttribute("aria-selected", ui.tab === "rev");
+  $("#tab-cards").setAttribute("aria-selected", ui.tab === "cards");
+  const v = $("#view");
+  if (ui.tab === "rev") v.innerHTML = ui.session ? renderSession() : renderHome();
+  else v.innerHTML = ui.editing ? renderForm() : renderList();
+  bind();
+}
+
+function chipsHTML(){
+  const chs = ["Toutes", ...chapters()];
+  return `<div class="chips">${chs.map(c => `<button class="chip" data-chap="${esc(c)}" aria-pressed="${ui.chap === c}">${esc(c)}</button>`).join("")}</div>`;
+}
+
+function renderHome(){
+  const pool = state.cards.filter(inChap);
+  const counts = [0,0,0,0,0]; pool.forEach(c => counts[Math.max(0, Math.min(4, c.box|0))]++);
+  if (!state.cards.length) return `<div class="empty">Aucune carte pour l'instant.<br><br><button class="primary" id="go-add">Créer ma première carte</button></div>`;
+  return `<div style="display:flex;flex-direction:column;gap:16px">
+    <p class="eyebrow">Chapitre</p>${chipsHTML()}
+    <p class="eyebrow">Où en sont tes ${pool.length} cartes</p>
+    <div class="stats">${counts.map((n,i) => `<div class="box"><b>${n}</b><span>${LEVELS[i]}</span></div>`).join("")}</div>
+    <button class="primary" id="start">Réviser ${Math.min(20, pool.length)} cartes</button>
+    <p class="hint">Les cartes ratées reviennent en premier. Une carte « su » monte d'un niveau, une carte « pas su » repart au début.</p>
+  </div>`;
+}
+
+function faceBody(text, img){
+  return `<div class="body">${imgTag(img)}${text ? `<div class="txt${img ? " with-img" : ""}">${chem(text)}</div>` : ""}</div>`;
+}
+
+function renderSession(){
+  const s = ui.session;
+  if (s.i >= s.ids.length){
+    const total = s.ok + s.ko;
+    return `<div class="done">
+      <p class="eyebrow">Session terminée</p>
+      <div class="big">${s.ok} / ${total}</div>
+      <p class="hint">${s.ko ? `${s.ko} carte${s.ko>1?"s":""} à revoir.` : "Tout est su, bravo !"}</p>
+      ${s.retry.length ? `<button class="primary" id="retry">Revoir les ${s.retry.length} ratées</button>` : ""}
+      <button class="ghost" id="quit">Retour</button>
+    </div>`;
+  }
+  const c = state.cards.find(x => x.id === s.ids[s.i]);
+  if (!c){ s.i++; return renderSession(); }
+  return `<div style="display:flex;flex-direction:column;gap:14px">
+    <div class="row"><span class="hint">${s.i+1} / ${s.ids.length}</span><button class="ghost" id="quit">Arrêter</button></div>
+    <div class="progress"><i style="width:${(s.i/s.ids.length)*100}%"></i></div>
+    <div class="stage"><button class="card ${s.flipped ? "flipped" : ""}" id="card" aria-label="Retourner la carte">
+      <div class="face front"><div class="meta"><span>${esc(c.chap || "")}</span><span>${LEVELS[c.box|0]}</span></div>${faceBody(c.q, c.qImg)}<div class="foot">Touche pour voir la réponse</div></div>
+      <div class="face back"><div class="meta"><span>Réponse</span><span>${esc(c.chap || "")}</span></div>${faceBody(c.a, c.aImg)}<div class="foot">Tu la savais ?</div></div>
+    </button></div>
+    ${s.flipped ? `<div class="grade"><button class="ko" id="ko">Pas su</button><button class="okb" id="ok">Su</button></div>` : `<button class="primary" id="flip">Voir la réponse</button>`}
+  </div>`;
+}
+
+function renderList(){
+  if (!state.cards.length) return `<div class="empty">Aucune carte.<br><br><div class="form-actions"><button class="primary" id="add">Nouvelle carte</button><button class="ghost" id="examples">Ajouter le paquet de chimie organique</button></div></div>`;
+  const groups = chapters().map(ch => {
+    const items = state.cards.filter(c => (c.chap || "Sans chapitre") === ch);
+    return `<div class="chapter-h"><p class="eyebrow">${esc(ch)}</p><span class="hint">${items.length}</span></div>
+      ${items.map(c => { const th = c.qImg || c.aImg; return `<button class="item${th ? " has-img" : ""}" data-edit="${c.id}"><span class="q">${chem(c.q || "(image)")}</span><span class="a">${chem((c.a || "(image)").split("\n")[0])}</span>${th ? imgTag(th, "thumb") : ""}<span class="lvl">${LEVELS[c.box|0]}</span></button>`; }).join("")}`;
+  }).join("");
+  return `<div style="display:flex;flex-direction:column;gap:12px"><button class="primary" id="add">+ Nouvelle carte</button><div class="list">${groups}</div>${backupHTML()}</div>`;
+}
+
+function imgField(side, label){
+  const v = ui.editing[side], busy = ui.imgBusy === side;
+  return `<div class="imgfield"><span style="font-weight:600;font-size:14px">${label}</span>
+    ${imgTag(v)}
+    <div class="form-actions">
+      <span class="ghost filebtn">${busy ? "Envoi…" : v ? "Changer l'image" : "Ajouter une image ou un SVG"}<input type="file" accept="image/*,.svg" id="f-${side}" ${busy ? "disabled" : ""} aria-label="${label}"></span>
+      ${v && !busy ? `<button class="ghost" type="button" data-rmimg="${side}">Retirer</button>` : ""}
+    </div></div>`;
+}
+
+function renderForm(){
+  const c = ui.editing;
+  return `<form class="form" id="form">
+    <p class="eyebrow">${c.id ? "Modifier la carte" : "Nouvelle carte"}</p>
+    <label>Chapitre<input id="f-chap" list="chap-list" value="${esc(c.chap || "")}" placeholder="ex : Stéréochimie"><datalist id="chap-list">${chapters().map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>
+    <label>Question<textarea id="f-q" placeholder="ex : Quelle fonction est représentée ?">${esc(c.q || "")}</textarea></label>
+    ${imgField("qImg", "Image de la question (optionnel)")}
+    <label>Réponse<textarea id="f-a" placeholder="ex : Ester R–COO–R'">${esc(c.a || "")}</textarea></label>
+    ${imgField("aImg", "Image de la réponse (optionnel)")}
+    ${ui.imgErr ? `<p class="err">${esc(ui.imgErr)}</p>` : ""}
+    <p class="hint">Astuce : CH3 s'affiche CH<sub>3</sub>. Mets ^ pour un exposant : Nu^- donne Nu<sup>-</sup>, sp^3 donne sp<sup>3</sup>. Pour une image, une photo de ton cours ou un SVG exporté depuis ChemDraw ou MolView marche.</p>
+    <div class="form-actions"><button class="primary" type="submit" ${ui.imgBusy ? "disabled" : ""}>Enregistrer</button><button class="ghost" type="button" id="cancel">Annuler</button></div>
+    ${c.id ? (ui.confirmDel
+      ? `<div class="form-actions"><button class="ghost danger" type="button" id="del-yes">Oui, supprimer</button><button class="ghost" type="button" id="del-no">Garder</button></div>`
+      : `<button class="ghost danger" type="button" id="del">Supprimer la carte</button>`) : ""}
+  </form>`;
+}
+
+function syncForm(){
+  if (!ui.editing || !document.getElementById("form")) return;
+  ui.editing.chap = $("#f-chap").value; ui.editing.q = $("#f-q").value; ui.editing.a = $("#f-a").value;
+}
+
+function bind(){
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  document.querySelectorAll("[data-chap]").forEach(b => b.onclick = () => { ui.chap = b.dataset.chap; render(); });
+  document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { ui.editing = { ...state.cards.find(c => c.id === b.dataset.edit) }; ui.confirmDel = false; ui.imgErr = ""; render(); window.scrollTo(0,0); });
+  on("start", startSession);
+  on("go-add", () => { ui.tab = "cards"; ui.editing = { chap: "" }; render(); });
+  const flip = () => { ui.session.flipped = !ui.session.flipped; render(); };
+  on("card", flip); on("flip", flip);
+  on("ok", () => grade(true)); on("ko", () => grade(false));
+  on("quit", () => { ui.session = null; render(); });
+  on("retry", () => { const r = ui.session.retry; ui.session = { ids: r, i: 0, flipped: false, ok: 0, ko: 0, retry: [] }; render(); });
+  on("add", () => { ui.editing = { chap: ui.chap !== "Toutes" ? ui.chap : "" }; ui.confirmDel = false; ui.imgErr = ""; render(); });
+  on("examples", () => { state.cards.push(...fromExamples()); save(); render(); });
+  on("cancel", () => { ui.editing = null; ui.imgErr = ""; render(); });
+  on("del", () => { syncForm(); ui.confirmDel = true; render(); });
+  on("del-no", () => { syncForm(); ui.confirmDel = false; render(); });
+  on("del-yes", () => { state.cards = state.cards.filter(c => c.id !== ui.editing.id); ui.editing = null; ui.confirmDel = false; save(); render(); });
+  document.querySelectorAll("[data-rmimg]").forEach(b => b.onclick = () => { syncForm(); ui.editing[b.dataset.rmimg] = ""; render(); });
+  ["qImg","aImg"].forEach(side => {
+    const inp = document.getElementById("f-" + side);
+    if (!inp) return;
+    inp.onchange = async () => {
+      const file = inp.files && inp.files[0];
+      if (!file) return;
+      syncForm(); ui.imgBusy = side; ui.imgErr = ""; render();
+      const target = ui.editing;
+      try { const v = await processFile(file); target[side] = v; }
+      catch(e){ ui.imgErr = typeof e === "string" ? e : "L'image n'a pas pu être ajoutée. Réessaie avec un autre fichier."; }
+      ui.imgBusy = null;
+      if (ui.editing === target){ syncForm(); render(); }
+    };
+  });
+  on("export", exportCards);
+  const imp = document.getElementById("import");
+  if (imp) imp.onchange = () => { if (imp.files && imp.files[0]) importFile(imp.files[0]); };
+  const f = document.getElementById("form");
+  if (f) f.onsubmit = e => {
+    e.preventDefault();
+    if (ui.imgBusy) return;
+    const q = $("#f-q").value.trim(), a = $("#f-a").value.trim(), chap = $("#f-chap").value.trim() || "Sans chapitre";
+    const { qImg = "", aImg = "" } = ui.editing;
+    if (!q && !qImg){ ui.imgErr = "Ajoute une question ou une image pour le recto."; syncForm(); render(); return; }
+    if (!a && !aImg){ ui.imgErr = "Ajoute une réponse ou une image pour le verso."; syncForm(); render(); return; }
+    if (ui.editing.id){ Object.assign(state.cards.find(c => c.id === ui.editing.id), { q, a, chap, qImg, aImg }); }
+    else state.cards.push({ id: uid(), chap, q, a, qImg, aImg, box: 0, ok: 0, ko: 0 });
+    ui.editing = null; ui.imgErr = ""; save(); render();
+  };
+}
+
+$("#tab-rev").onclick = () => { syncForm(); ui.tab = "rev"; ui.editing = null; render(); };
+$("#tab-cards").onclick = () => { ui.tab = "cards"; ui.session = null; render(); };
+boot();
+</script>
+</body>
+</html>
