@@ -502,8 +502,84 @@ const PKAS = [
   { version: 8, cartes: PK.map(([img, a]) => [PKA, Q_PKA, a, img, img]) },
 ];
 
+// ---------- paquet « Arènes (dérivés benzéniques) » ----------
+// recto et verso : la molécule en formule topologique ; la fiche d'introduction passe en tête de chaque révision.
+// Ne pas modifier topo(), frag() ni emW() : les dessins du paquet pKa doivent rester identiques d'une version à l'autre.
+const ARN = "Arènes (dérivés benzéniques)";
+const Q_ARN = "Quel est ce dérivé benzénique ?";
+const Q_INTRO_ARN = "Arènes : qu'est-ce qu'un dérivé benzénique ?";
+INTRO_Q.add(Q_INTRO_ARN);
+// une molécule seule, avec un cadre minimal pour que les petites ne soient pas dessinées en géant
+function seul(F){
+  const pad = 10, w = F.x1 - F.x0 + 2 * pad, h = F.y1 - F.y0 + 2 * pad, W = Math.max(w, 120), H = Math.max(h, 120);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${fx(F.x0 - pad - (W - w) / 2)} ${fx(F.y0 - pad - (H - h) / 2)} ${fx(W)} ${fx(H)}" width="${Math.round(W * 2)}" height="${Math.round(H * 2)}">${F.g}</svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+// substituant en bout de liaison, partant du sommet i du cycle (vers l'extérieur) ; ancre forcée pour O₂N à gauche
+const subst = (s, V, i, a0, t, anchor) => { const q = s.bond(V[i], go(V[i], a0 + 60 * i), 0, 0, t ? T : 0); if (t) s.l.push([q[0], q[1], t, anchor || (t.length > 1 ? (t[0] === "H" ? "r" : "l") : "c"), ""]); return q; };
+const ARENE = {
+  toluene: () => { const s = topo(), V = hexa(s, [0, 0], -90); subst(s, V, 0, -90); return seul(frag(s)); },
+  ethylbenzene: () => { const s = topo(), V = hexa(s, [0, 0], -90), c = subst(s, V, 1, -90); s.bond(c, go(c, 30)); return seul(frag(s)); },
+  mxylene: () => { const s = topo(), V = hexa(s, [0, 0], -90); [0, 2].forEach(i => subst(s, V, i, -90)); return seul(frag(s)); },
+  pxylene: () => { const s = topo(), V = hexa(s, [0, 0], 0); [0, 3].forEach(i => subst(s, V, i, 0)); return seul(frag(s)); },
+  mesitylene: () => { const s = topo(), V = hexa(s, [0, 0], -90); [0, 2, 4].forEach(i => subst(s, V, i, -90)); return seul(frag(s)); },
+  durene: () => { const s = topo(), V = hexa(s, [0, 0], -90); [1, 2, 4, 5].forEach(i => subst(s, V, i, -90)); return seul(frag(s)); },
+  biphenyle: () => { const s = topo(), A = hexa(s, [0, 0], 0), B = hexa(s, [3 * LB, 0], 180); s.bond(A[0], B[0]); return seul(frag(s)); },
+  phenol: () => { const s = topo(), V = hexa(s, [0, 0], -90); subst(s, V, 0, -90, "OH"); return seul(frag(s)); },
+  aniline: () => { const s = topo(), V = hexa(s, [0, 0], -90); subst(s, V, 0, -90, "NH₂"); return seul(frag(s)); },
+  nitrobenzene: () => { const s = topo(), V = hexa(s, [0, 0], -90), n = subst(s, V, 0, -90, "N");
+    s.at(s.bond(n, go(n, -150), 2, T, T), "O"); s.at(s.bond(n, go(n, -30), 0, T, T), "O", "-"); s.chg(go(n, 15, 17), "+"); return seul(frag(s)); },
+  benzoique: () => { const s = topo(), V = hexa(s, [0, 0], -90), c = subst(s, V, 1, -90);
+    s.at(s.bond(c, go(c, -90), 2, 0, T), "O"); s.at(s.bond(c, go(c, 30), 0, 0, T), "OH"); return seul(frag(s)); },
+  aspirine: () => { const s = topo(), V = hexa(s, [0, 0], -90), c = subst(s, V, 0, -90);
+    s.at(s.bond(c, go(c, -150), 2, 0, T), "O"); s.at(s.bond(c, go(c, -30), 0, 0, T), "OH");
+    const o = subst(s, V, 1, -90, "O"), k = s.bond(o, go(o, 30), 0, T, 0);
+    s.at(s.bond(k, go(k, 90), 2, 0, T), "O"); s.bond(k, go(k, -30)); return seul(frag(s)); },
+  paracetamol: () => { const s = topo(), V = hexa(s, [0, 0], 0); subst(s, V, 3, 0, "HO");
+    const n = subst(s, V, 0, 0, "N"); s.at([n[0], n[1] - 18], "H");
+    const k = s.bond(n, go(n, 30), 0, T, 0); s.at(s.bond(k, go(k, 90), 2, 0, T), "O"); s.bond(k, go(k, -30)); return seul(frag(s)); },
+  picrique: () => { const s = topo(), V = hexa(s, [0, 0], -90); subst(s, V, 0, -90, "OH");
+    subst(s, V, 1, -90, "NO₂"); subst(s, V, 3, -90, "NO₂"); subst(s, V, 5, -90, "O₂N", "r"); return seul(frag(s)); },
+  tnt: () => { const s = topo(), V = hexa(s, [0, 0], -90); subst(s, V, 0, -90);
+    subst(s, V, 1, -90, "NO₂"); subst(s, V, 3, -90, "NO₂"); subst(s, V, 5, -90, "O₂N", "r"); return seul(frag(s)); },
+};
+// la fiche d'introduction montre le benzène seul
+const BENZENE_SEUL = (() => { const s = topo(); hexa(s, [0, 0], -90); return seul(frag(s)); })();
+const AR_CARTES = [
+  ["toluene", "Toluène (méthylbenzène), C6H5CH3.\nLe cycle porte un groupe méthyle. Nom usuel accepté par l'IUPAC."],
+  ["ethylbenzene", "Éthylbenzène, C6H5CH2CH3.\nLe cycle porte un groupe éthyle."],
+  ["mxylene", "m-xylène (1,3-diméthylbenzène).\nDeux méthyles en position méta (1,3)."],
+  ["pxylene", "p-xylène (1,4-diméthylbenzène).\nDeux méthyles en position para (1,4), face à face."],
+  ["mesitylene", "Mésitylène (1,3,5-triméthylbenzène).\nTrois méthyles, un carbone sur deux."],
+  ["durene", "Durène (1,2,4,5-tétraméthylbenzène).\nQuatre méthyles ; les deux H restants sont en para l'un de l'autre."],
+  ["biphenyle", "Biphényle, C6H5–C6H5.\nDeux cycles benzéniques reliés par une liaison simple."],
+  ["phenol", "Phénol, C6H5OH.\nGroupe –OH porté directement par le cycle : ce n'est pas un alcool (pK_a = 10)."],
+  ["aniline", "Aniline (benzènamine), C6H5NH2.\nGroupe –NH2 sur le cycle : amine aromatique (pK_a de l'ion anilinium = 4,6)."],
+  ["nitrobenzene", "Nitrobenzène, C6H5NO2.\nGroupe nitro –NO2 : l'azote porte une charge +, un oxygène une charge −."],
+  ["benzoique", "Acide benzoïque, C6H5COOH.\nGroupe carboxyle –COOH porté par le cycle."],
+  ["aspirine", "Acide acétylsalicylique (aspirine).\nUn acide carboxylique et un ester (groupe acétyle sur l'oxygène) en ortho sur le cycle."],
+  ["paracetamol", "Paracétamol (N-(4-hydroxyphényl)acétamide).\nUn phénol et un amide en para sur le cycle."],
+  ["picrique", "Acide picrique (2,4,6-trinitrophénol).\nUn phénol qui porte trois groupes nitro –NO2. Explosif."],
+  ["tnt", "Trinitrotoluène, TNT (2,4,6-trinitrotoluène).\nUn toluène qui porte trois groupes nitro –NO2. Explosif."],
+];
+const ARENES = [
+  { version: 9, cartes: [
+    [ARN, Q_INTRO_ARN, "Un arène (hydrocarbure aromatique) contient au moins un cycle benzénique : 6 carbones sp^2 dans un cycle plan, avec 6 électrons π délocalisés (on l'écrit avec trois doubles liaisons alternées, formule de Kekulé).\nUn dérivé benzénique est un benzène dont un ou plusieurs H sont remplacés par des substituants : –CH3, –OH, –NH2, –NO2, –COOH…\nBeaucoup gardent un nom usuel accepté par l'IUPAC : toluène, phénol, aniline, acide benzoïque, xylène…\nAvec deux substituants, on précise leur position : ortho (1,2), méta (1,3) ou para (1,4).", BENZENE_SEUL],
+    ...AR_CARTES.map(([k, a]) => { const img = ARENE[k](); return [ARN, Q_ARN, a, img, img]; }),
+  ]},
+];
+
+// ---------- fiche d'introduction du paquet pKa (arrivée après ses cartes, d'où un lot à part) ----------
+const Q_INTRO_PKA = "Couples acido-basiques : que mesure le pK_a ?";
+INTRO_Q.add(Q_INTRO_PKA);
+const PKA_INTRO = [
+  { version: 10, cartes: [
+    [PKA, Q_INTRO_PKA, "Un couple acide / base (Brønsted) s'écrit AH / A^- : l'acide AH cède un H^+ et devient sa base conjuguée A^-.\npK_a = −log K_a : plus le pK_a est petit, plus l'acide est fort et plus sa base conjuguée est faible.\nLa réaction AH + B^- → A^- + BH est favorisée si pK_a(AH) < pK_a(BH) ; sa constante vaut K = 10^{ΔpK_a}, avec ΔpK_a = pK_a(BH) − pK_a(AH).\nDans l'eau, on ne distingue les acides et les bases qu'entre pK_a = −1,7 (H3O^+) et 15,7 (H2O) ; au-delà, on mesure dans d'autres solvants comme le DMSO.\nUn acide est d'autant plus fort que sa base conjuguée est stable : charge portée par un atome électronégatif ou volumineux, charge délocalisée par mésomérie, groupes attracteurs (CF3), carbone sp plutôt que sp^3.", brutes("AH", "A^-")],
+  ]},
+];
+
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
-const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS];
+const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO];
 const EXAMPLES = LOTS.flatMap(l => l.cartes);
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
@@ -522,7 +598,7 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 8;
+const DECK_VERSION = 10;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 // matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre.
