@@ -198,6 +198,30 @@ const MOL = {
   amide3:  mol([[20,50,46,35],[46,35,72,50],[72,50,72,80,2,0,T],[72,50,98,35,0,0,T],[98,35,124,50,0,T,0],[98,35,98,5,0,T,0]], [[72,80,"O"],[98,35,"N"]]),
 };
 
+// ---------- benzène : positions des carbones par rapport au substituant G ----------
+// recto : positions demandées en orange avec « ? » ; verso : schéma numéroté, positions nommées en couleur
+const ACC = "#e0662b", ACC_SOFT = "#fde8dc";
+const POS = { ipso:["ipso","#4a4a44","#ecebe6"], ortho:["ortho","#a03a22","#fbe3dc"], meta:["méta","#1d6b4b","#dcf2e8"], para:["para","#3b3399","#e6e6fb"] };
+const POS_OF = ["ipso","ortho","meta","para","meta","ortho"];
+function benz(marks, reveal = false){
+  const cx = 100, cy = 120, R = 48, f = n => n.toFixed(1);
+  const V = [0,1,2,3,4,5].map(i => { const t = (-90 + 60 * i) * Math.PI / 180; return [cx + R * Math.cos(t), cy + R * Math.sin(t)]; });
+  const B = V.map(([x,y], i) => i === 0 ? [cx + 28, cy - R - 14] : [cx + (x - cx) * 1.5, cy + (y - cy) * 1.5]);
+  let g = `<g stroke="${INK}" stroke-width="2.2" fill="none" stroke-linejoin="round"><polygon points="${V.map(p => p.map(f).join(",")).join(" ")}"/><circle cx="${cx}" cy="${cy}" r="30"/><line x1="${cx}" y1="${f(cy - R)}" x2="${cx}" y2="${f(cy - R - 26)}"/></g>`;
+  g += `<text x="${cx}" y="${f(cy - R - 38)}" text-anchor="middle" dominant-baseline="central" font-weight="700">G</text>`;
+  B.forEach(([x,y], i) => {
+    const on = marks.includes(i);
+    if (!on && !reveal) return;
+    const [name, col, soft] = POS[POS_OF[i]];
+    const c = on ? (reveal ? col : ACC) : "#9aa3ad", bg = on ? (reveal ? soft : ACC_SOFT) : "#ffffff";
+    if (on) g += `<circle cx="${f(V[i][0])}" cy="${f(V[i][1])}" r="5" fill="${c}"/>`;
+    g += `<circle cx="${f(x)}" cy="${f(y)}" r="12" fill="${bg}" stroke="${c}" stroke-width="1.6"/><text x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central" fill="${c}" font-size="14" font-weight="700">${reveal ? i + 1 : "?"}</text>`;
+    if (on && reveal){ const left = x < cx - 5; g += `<text x="${f(left ? x - 17 : x + 17)}" y="${f(y)}" text-anchor="${left ? "end" : "start"}" dominant-baseline="central" fill="${col}" font-size="15" font-weight="600">${name}</text>`; }
+  });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-28 18 260 196" width="520" height="392"><g fill="${INK}" font-family="Helvetica, Arial, sans-serif" font-size="16">${g}</g></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
 // ---------- paquet de départ : fonctions chimiques ----------
 const Q_FCT = "Quelle fonction chimique est représentée ?";
 // fonctions ajoutées avec la version 3 du paquet
@@ -228,6 +252,16 @@ const FONCTIONS_V4 = [
   ["Fonctions",Q_FCT,"Amide secondaire : R–CO–NH–R', l'azote porte un H et un groupe carboné.\nIci : N-méthylpropanamide.",MOL.amide2],
   ["Fonctions",Q_FCT,"Amide tertiaire : R–CO–NR'R'', l'azote porte deux groupes carbonés et aucun H.\nIci : N,N-diméthylpropanamide.",MOL.amide3],
 ];
+// positions des carbones du benzène, ajoutées avec la version 6 du paquet (une carte par position ou paire de positions)
+const PB = "Position carbone d'un benzène";
+const Q_POS1 = "Comment s'appelle la position marquée par rapport au substituant G ?";
+const Q_POS2 = "Comment s'appellent les positions marquées par rapport au substituant G ?";
+const BENZENE_V6 = [
+  [PB,Q_POS1,"Ipso (position 1) : le carbone qui porte directement le substituant G.\nSubstitution ipso : le nouveau groupe remplace G sur ce même carbone.",benz([0]),benz([0],true)],
+  [PB,Q_POS2,"Ortho (positions 2 et 6) : les deux carbones voisins du carbone portant G.\nRelation 1,2 → préfixe o- (ex : o-xylène = 1,2-diméthylbenzène).",benz([1,5]),benz([1,5],true)],
+  [PB,Q_POS2,"Méta (positions 3 et 5) : séparés de G par un carbone.\nRelation 1,3 → préfixe m- (ex : m-xylène = 1,3-diméthylbenzène).",benz([2,4]),benz([2,4],true)],
+  [PB,Q_POS1,"Para (position 4) : le carbone opposé à G, de l'autre côté du cycle.\nRelation 1,4 → préfixe p- (ex : p-xylène = 1,4-diméthylbenzène).",benz([3]),benz([3],true)],
+];
 const EXAMPLES = [
   ["Fonctions",Q_FCT,"Alcool : groupe hydroxyle –OH porté par un carbone sp^3.\nIci : propan-1-ol.",MOL.alcool],
   ["Fonctions",Q_FCT,"Aldéhyde : groupe carbonyle C=O en bout de chaîne (porte un H).\nIci : propanal.",MOL.aldehyde],
@@ -238,6 +272,7 @@ const EXAMPLES = [
   ["Fonctions",Q_FCT,"Amine primaire : groupe –NH2 sur un carbone.\nIci : propan-1-amine.",MOL.amine],
   ...FONCTIONS_V3,
   ...FONCTIONS_V4,
+  ...BENZENE_V6,
 ];
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
@@ -256,7 +291,7 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 5;
+const DECK_VERSION = 6;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 let state = { cards: [], v: DECK_VERSION };
@@ -288,7 +323,7 @@ const imgTag = (v, cls = "mol") => {
   return (typeof v === "string" && v.startsWith("img:")) ? `<div class="${cls} missing">Image pas encore téléchargée</div>` : "";
 };
 
-const fromExamples = () => EXAMPLES.map(([chap,q,a,qImg], i) => ({ id: "ex" + DECK_VERSION + "-" + i, chap, q, a, qImg: qImg || "", aImg: "", box: 0, ok: 0, ko: 0, t: 1 }));
+const fromExamples = () => EXAMPLES.map(([chap,q,a,qImg,aImg], i) => ({ id: "ex" + DECK_VERSION + "-" + i, chap, q, a, qImg: qImg || "", aImg: aImg || "", box: 0, ok: 0, ko: 0, t: 1 }));
 
 function migrate(){
   const from = state.v || 0;
@@ -296,7 +331,7 @@ function migrate(){
   dropDefaults(state);
   const have = new Set(state.cards.map(c => c.q + "|" + c.a));
   // depuis la v2, on n'ajoute que les nouvelles cartes : celles que tu as supprimées ne reviennent pas
-  const NEW = { 3: FONCTIONS_V3, 4: FONCTIONS_V4 };
+  const NEW = { 3: FONCTIONS_V3, 4: FONCTIONS_V4, 6: BENZENE_V6 };
   const added = from >= 2 ? new Set(Object.entries(NEW).filter(([v]) => +v > from).flatMap(([, l]) => l).map(([, q, a]) => q + "|" + a)) : null;
   state.cards.push(...fromExamples().filter(c => !have.has(c.q + "|" + c.a) && (!added || added.has(c.q + "|" + c.a))));
   state.v = DECK_VERSION;
@@ -649,7 +684,7 @@ function renderSession(){
 }
 
 function renderList(){
-  if (!state.cards.length) return `<div class="empty">Aucune carte.<br><br><div class="form-actions"><button class="primary" id="add">Nouvelle carte</button><button class="ghost" id="examples">Ajouter le paquet des fonctions chimiques</button></div></div>`;
+  if (!state.cards.length) return `<div class="empty">Aucune carte.<br><br><div class="form-actions"><button class="primary" id="add">Nouvelle carte</button><button class="ghost" id="examples">Ajouter le paquet de départ</button></div></div>`;
   const groups = chapters().map(ch => {
     const items = state.cards.filter(c => (c.chap || "Sans chapitre") === ch);
     return `<div class="chapter-h"><p class="eyebrow">${esc(ch)}</p><span class="hint">${items.length}</span></div>
