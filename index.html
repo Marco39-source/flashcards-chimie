@@ -70,6 +70,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .face .meta{display:flex;justify-content:space-between;font:500 12px var(--f-mono);opacity:.8}
 .face .txt{flex:1;display:flex;align-items:center;font-size:21px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
 .back .txt{font-size:19px}
+.back.intro .txt{font-size:16px;line-height:1.5}
 .face .foot{font-size:13px;opacity:.7}
 .grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grade button{border:0;border-radius:12px;padding:16px;font-size:17px;font-weight:600;cursor:pointer}
@@ -144,13 +145,16 @@ function seg(b){
   if (dbl === 4) return line(0,ta,tb) + line(4,ta,tb) + line(-4,ta,tb); // triple liaison (C≡C, C≡N)
   return line(0,ta,tb);
 }
-function mol(bonds, labels, w = 170, h = 100){
-  const lab = labels.map(([x,y,t]) => `<text x="${t.length>1 ? x-5.5 : x}" y="${y}" text-anchor="${t.length>1 ? "start" : "middle"}" dominant-baseline="central">${t}</text>`).join("");
+// une étiquette qui commence par H (H₃C) s'aligne à droite : elle se lit vers la liaison
+const endLab = t => t.length > 1 && t[0] === "H";
+function mol(bonds, labels, extra = "", pts = []){
+  const lab = labels.map(([x,y,t]) => `<text x="${t.length>1 ? (endLab(t) ? x+5.5 : x-5.5) : x}" y="${y}" text-anchor="${t.length>1 ? (endLab(t) ? "end" : "start") : "middle"}" dominant-baseline="central">${t}</text>`).join("");
   const xs = bonds.flatMap(b => [b[0], b[2]]), ys = bonds.flatMap(b => [b[1], b[3]]);
-  labels.forEach(([x,y,t]) => { xs.push(x - 8, x + (t.length > 1 ? 22 : 8)); ys.push(y - 10, y + 10); });
+  pts.forEach(([x,y]) => { xs.push(x); ys.push(y); });
+  labels.forEach(([x,y,t]) => { xs.push(endLab(t) ? x - 30 : x - 8, endLab(t) ? x + 8 : x + (t.length > 1 ? 22 : 8)); ys.push(y - 10, y + 10); });
   const x0 = Math.min(...xs) - 10, y0 = Math.min(...ys) - 10;
-  w = Math.max(...xs) + 10 - x0; h = Math.max(...ys) + 10 - y0;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" width="${Math.round(w*2)}" height="${Math.round(h*2)}"><g stroke="${INK}" stroke-width="2.2" stroke-linecap="round" fill="none">${bonds.map(seg).join("")}</g><g fill="${INK}" font-family="Helvetica, Arial, sans-serif" font-size="16">${lab}</g></svg>`;
+  const w = Math.max(...xs) + 10 - x0, h = Math.max(...ys) + 10 - y0;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" width="${Math.round(w*2)}" height="${Math.round(h*2)}"><g stroke="${INK}" stroke-width="2.2" stroke-linecap="round" fill="none">${bonds.map(seg).join("")}${extra}</g><g fill="${INK}" font-family="Helvetica, Arial, sans-serif" font-size="16">${lab}</g></svg>`;
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 const T = 9; // retrait des liaisons devant une étiquette
@@ -281,8 +285,51 @@ const BENZENE = [
   ]},
 ];
 
+// ---------- paquet « Groupement Ar » (groupes aryle) ----------
+// recto : structure avec la liaison d'attache ondulée ; verso : nom, formule, arène d'origine, statut IUPAC.
+// La carte d'introduction passe toujours en premier quand on révise ce paquet.
+const RR = 26;
+const ring = (cx, cy) => [0,1,2,3,4,5].map(i => { const t = (-90 + 60 * i) * Math.PI / 180; return [cx + RR * Math.cos(t), cy + RR * Math.sin(t)]; });
+// rings : [cx, cy, arêtes doubles] (arête i = sommet i → i+1) ; attach et subs : [cycle, sommet]
+function aryl(rings, attach, subs){
+  const bonds = [], labels = [], f = n => n.toFixed(1);
+  const Vs = rings.map(([cx, cy, dbl]) => { const V = ring(cx, cy); V.forEach((p, i) => { const q = V[(i + 1) % 6]; bonds.push([p[0], p[1], q[0], q[1], dbl.includes(i) ? 3 : 0]); }); return V; });
+  const dir = (r, i) => { const [cx, cy] = rings[r], [x, y] = Vs[r][i], L = Math.hypot(x - cx, y - cy); return [x, y, (x - cx) / L, (y - cy) / L]; };
+  subs.forEach(([r, i]) => { const [x, y, ux, uy] = dir(r, i), ex = x + ux * 26, ey = y + uy * 26; bonds.push([x, y, ex, ey, 0, 0, T]); labels.push([ex, ey, ux < -0.1 ? "H₃C" : "CH₃"]); });
+  const [x, y, ux, uy] = dir(...attach), ex = x + ux * 24, ey = y + uy * 24, nx = -uy, ny = ux;
+  bonds.push([x, y, ex, ey]);
+  let d = `M${f(ex - nx * 10)} ${f(ey - ny * 10)}`;
+  for (let k = 0; k < 4; k++){ const tm = -7.5 + 5 * k, t1 = -5 + 5 * k, s = k % 2 ? -4 : 4; d += ` Q${f(ex + nx * tm + ux * s)} ${f(ey + ny * tm + uy * s)} ${f(ex + nx * t1)} ${f(ey + ny * t1)}`; }
+  const pts = [[ex - nx * 10 - ux * 4, ey - ny * 10 - uy * 4], [ex + nx * 10 + ux * 4, ey + ny * 10 + uy * 4], [ex - nx * 10 + ux * 4, ey - ny * 10 + uy * 4], [ex + nx * 10 - ux * 4, ey + ny * 10 - uy * 4]];
+  return mol(bonds, labels, `<path d="${d}"/>`, pts);
+}
+const B6 = [0,2,4];
+const AR = {
+  phenyle:  aryl([[0,0,B6]], [0,1], []),
+  tolyle:   aryl([[0,0,B6]], [0,1], [[0,5]]),
+  xylyle:   aryl([[0,0,B6]], [0,1], [[0,5],[0,4]]),
+  mesityle: aryl([[0,0,B6]], [0,0], [[0,1],[0,5],[0,3]]),
+  naphtyle: aryl([[0,0,[1,3,5]],[RR * Math.sqrt(3),0,[0,2]]], [1,1], []),
+};
+const GAR = "Groupement Ar";
+const Q_AR = "Quel groupement aryle est représenté ?";
+const Q_INTRO_AR = "Groupement Ar : qu'est-ce qu'un groupe aryle ?";
+// cartes d'introduction : pas notées, toujours montrées en tête de session
+const INTRO_Q = new Set([Q_INTRO_AR]);
+const isIntro = c => !!c && INTRO_Q.has(c.q);
+const ARYLES = [
+  { version: 7, cartes: [
+    [GAR,Q_INTRO_AR,"Un groupe aryle (noté Ar) est un groupe fonctionnel qui dérive d'un hydrocarbure aromatique (un arène) : on remplace un hydrogène du cycle aromatique par la liaison au reste de la molécule.\nChaque substituant porte un nom défini par l'IUPAC, par exemple phényle pour celui qui dérive du benzène.\n« Aryle » est le terme générique pour désigner n'importe quel substituant aromatique.\nLa famille : phényle, tolyle, xylyle, mésityle, naphtyle."],
+    [GAR,Q_AR,"Phényle : C6H5– (abrégé Ph).\nDérive du benzène. Accepté par la nomenclature IUPAC.",AR.phenyle,AR.phenyle],
+    [GAR,Q_AR,"Tolyle : –C6H4CH3.\nDérive du toluène. Accepté par la nomenclature IUPAC.\nIci le m-tolyle (3-méthylphényle) ; il existe aussi o- et p-tolyle.",AR.tolyle,AR.tolyle],
+    [GAR,Q_AR,"Xylyle : –C6H3(CH3)2.\nDérive du xylène. Non accepté par la nomenclature IUPAC (on dit diméthylphényle).\nIci le o-xylyle, soit le 3,4-diméthylphényle.",AR.xylyle,AR.xylyle],
+    [GAR,Q_AR,"Mésityle : –C6H2(CH3)3 (abrégé Mes).\nDérive du mésitylène (1,3,5-triméthylbenzène). Accepté par la nomenclature IUPAC.\nC'est le 2,4,6-triméthylphényle.",AR.mesityle,AR.mesityle],
+    [GAR,Q_AR,"Naphtyle : C10H7–.\nDérive du naphtalène (deux cycles accolés).\nIci le 2-naphtyle (β) ; le 1-naphtyle (α) est attaché sur le carbone voisin de la jonction des deux cycles.",AR.naphtyle,AR.naphtyle],
+  ]},
+];
+
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
-const LOTS = [...FONCTIONS, ...BENZENE];
+const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES];
 const EXAMPLES = LOTS.flatMap(l => l.cartes);
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
@@ -301,7 +348,7 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 6;
+const DECK_VERSION = 7;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 let state = { cards: [], v: DECK_VERSION };
@@ -616,10 +663,14 @@ const chapters = () => [...new Set(state.cards.map(c => c.chap || "Sans chapitre
 const inChap = c => ui.chap === "Toutes" || (c.chap || "Sans chapitre") === ui.chap;
 
 function startSession(){
-  const pool = state.cards.filter(inChap);
+  const pool = state.cards.filter(c => inChap(c) && !isIntro(c));
   if (!pool.length) return;
   const shuffled = pool.map(c => [c.box + Math.random() * 0.9, c]).sort((a,b) => a[0]-b[0]).map(x => x[1]);
-  ui.session = { ids: shuffled.slice(0, 20).map(c => c.id), i: 0, flipped: false, ok: 0, ko: 0, retry: [] };
+  const picked = shuffled.slice(0, 20);
+  // la carte d'introduction d'un paquet passe toujours en premier, dès qu'une carte de ce paquet est tirée
+  const chs = new Set(picked.map(c => c.chap || "Sans chapitre"));
+  const intros = state.cards.filter(c => isIntro(c) && inChap(c) && chs.has(c.chap || "Sans chapitre"));
+  ui.session = { ids: [...intros, ...picked].map(c => c.id), i: 0, flipped: false, ok: 0, ko: 0, retry: [] };
   render();
 }
 
@@ -651,7 +702,7 @@ function chipsHTML(){
 }
 
 function renderHome(){
-  const pool = state.cards.filter(inChap);
+  const pool = state.cards.filter(c => inChap(c) && !isIntro(c));
   const counts = [0,0,0,0,0]; pool.forEach(c => counts[Math.max(0, Math.min(4, c.box|0))]++);
   if (!state.cards.length) return `<div class="empty">Aucune carte pour l'instant.<br><br><button class="primary" id="go-add">Créer ma première carte</button></div>`;
   return `<div style="display:flex;flex-direction:column;gap:16px">
@@ -681,14 +732,15 @@ function renderSession(){
   }
   const c = state.cards.find(x => x.id === s.ids[s.i]);
   if (!c){ s.i++; return renderSession(); }
+  const intro = isIntro(c);
   return `<div style="display:flex;flex-direction:column;gap:14px">
     <div class="row"><span class="hint">${s.i+1} / ${s.ids.length}</span><button class="ghost" id="quit">Arrêter</button></div>
     <div class="progress"><i style="width:${(s.i/s.ids.length)*100}%"></i></div>
     <div class="stage"><button class="card ${s.flipped ? "flipped" : ""}" id="card" aria-label="Retourner la carte">
-      <div class="face front"><div class="meta"><span>${esc(c.chap || "")}</span><span>${LEVELS[c.box|0]}</span></div>${faceBody(c.q, c.qImg)}<div class="foot">Touche pour voir la réponse</div></div>
-      <div class="face back"><div class="meta"><span>Réponse</span><span>${esc(c.chap || "")}</span></div>${faceBody(c.a, c.aImg)}<div class="foot">Tu la savais ?</div></div>
+      <div class="face front"><div class="meta"><span>${esc(c.chap || "")}</span><span>${intro ? "Introduction" : LEVELS[c.box|0]}</span></div>${faceBody(c.q, c.qImg)}<div class="foot">${intro ? "Touche pour lire l'explication" : "Touche pour voir la réponse"}</div></div>
+      <div class="face back${intro ? " intro" : ""}"><div class="meta"><span>${intro ? "À savoir" : "Réponse"}</span><span>${esc(c.chap || "")}</span></div>${faceBody(c.a, c.aImg)}<div class="foot">${intro ? "Place aux fiches de chaque groupe" : "Tu la savais ?"}</div></div>
     </button></div>
-    ${s.flipped ? `<div class="grade"><button class="ko" id="ko">Pas su</button><button class="okb" id="ok">Su</button></div>` : `<button class="primary" id="flip">Voir la réponse</button>`}
+    ${s.flipped ? (intro ? `<button class="primary" id="next">Compris, on continue</button>` : `<div class="grade"><button class="ko" id="ko">Pas su</button><button class="okb" id="ok">Su</button></div>`) : `<button class="primary" id="flip">${intro ? "Voir l'explication" : "Voir la réponse"}</button>`}
   </div>`;
 }
 
@@ -697,7 +749,7 @@ function renderList(){
   const groups = chapters().map(ch => {
     const items = state.cards.filter(c => (c.chap || "Sans chapitre") === ch);
     return `<div class="chapter-h"><p class="eyebrow">${esc(ch)}</p><span class="hint">${items.length}</span></div>
-      ${items.map(c => { const th = c.qImg || c.aImg; return `<button class="item${th ? " has-img" : ""}" data-edit="${c.id}"><span class="q">${chem(c.q || "(image)")}</span><span class="a">${chem((c.a || "(image)").split("\n")[0])}</span>${th ? imgTag(th, "thumb") : ""}<span class="lvl">${LEVELS[c.box|0]}</span></button>`; }).join("")}`;
+      ${items.map(c => { const th = c.qImg || c.aImg; return `<button class="item${th ? " has-img" : ""}" data-edit="${c.id}"><span class="q">${chem(c.q || "(image)")}</span><span class="a">${chem((c.a || "(image)").split("\n")[0])}</span>${th ? imgTag(th, "thumb") : ""}<span class="lvl">${isIntro(c) ? "Intro" : LEVELS[c.box|0]}</span></button>`; }).join("")}`;
   }).join("");
   return `<div style="display:flex;flex-direction:column;gap:12px"><button class="primary" id="add">+ Nouvelle carte</button><div class="list">${groups}</div>${backupHTML()}</div>`;
 }
@@ -744,6 +796,7 @@ function bind(){
   const flip = () => { ui.session.flipped = !ui.session.flipped; render(); };
   on("card", flip); on("flip", flip);
   on("ok", () => grade(true)); on("ko", () => grade(false));
+  on("next", () => { ui.session.i++; ui.session.flipped = false; render(); });
   on("quit", () => { ui.session = null; render(); });
   on("retry", () => { const r = ui.session.retry; ui.session = { ids: r, i: 0, flipped: false, ok: 0, ko: 0, retry: [] }; render(); });
   on("add", () => { ui.editing = { chap: ui.chap !== "Toutes" ? ui.chap : "" }; ui.confirmDel = false; ui.imgErr = ""; render(); });
