@@ -198,7 +198,55 @@ const MOL = {
   amide3:  mol([[20,50,46,35],[46,35,72,50],[72,50,72,80,2,0,T],[72,50,98,35,0,0,T],[98,35,124,50,0,T,0],[98,35,98,5,0,T,0]], [[72,80,"O"],[98,35,"N"]]),
 };
 
-// ---------- benzène : positions des carbones par rapport au substituant G ----------
+// ======================= PAQUETS DE CARTES PAR DÉFAUT =======================
+// Une carte = [chapitre, question, réponse, image du recto, image du verso (facultative)].
+// Les cartes sont rangées par paquet (un paquet = un chapitre), puis par lot.
+// Un lot note la version du paquet où ses cartes sont arrivées : à la mise à jour,
+// un appareil ne reçoit que les lots plus récents que sa version (les cartes supprimées ne reviennent pas).
+// Pour ajouter des cartes : nouveau lot avec version = DECK_VERSION + 1, puis monter DECK_VERSION.
+
+// ---------- paquet « Fonctions » ----------
+const Q_FCT = "Quelle fonction chimique est représentée ?";
+const FONCTIONS = [
+  { version: 1, cartes: [   // fonctions de base
+    ["Fonctions",Q_FCT,"Alcool : groupe hydroxyle –OH porté par un carbone sp^3.\nIci : propan-1-ol.",MOL.alcool],
+    ["Fonctions",Q_FCT,"Aldéhyde : groupe carbonyle C=O en bout de chaîne (porte un H).\nIci : propanal.",MOL.aldehyde],
+    ["Fonctions",Q_FCT,"Cétone : groupe carbonyle C=O entre deux carbones.\nIci : butanone.",MOL.cetone],
+    ["Fonctions",Q_FCT,"Acide carboxylique : groupe carboxyle –COOH.\nIci : acide propanoïque.",MOL.acide],
+    ["Fonctions",Q_FCT,"Ester : R–COO–R'.\nIci : propanoate d'éthyle.",MOL.ester],
+    ["Fonctions",Q_FCT,"Amide : R–CO–NH2.\nIci : propanamide.",MOL.amide],
+    ["Fonctions",Q_FCT,"Amine primaire : groupe –NH2 sur un carbone.\nIci : propan-1-amine.",MOL.amine],
+  ]},
+  { version: 3, cartes: [
+    ["Fonctions",Q_FCT,"Alcène : double liaison C=C entre deux carbones sp^2.\nIci : but-1-ène.",MOL.alcene],
+    ["Fonctions",Q_FCT,"Alcyne : triple liaison C≡C, carbones sp (géométrie linéaire).\nIci : pent-2-yne.",MOL.alcyne],
+    ["Fonctions",Q_FCT,"Dérivé halogéné (halogénoalcane) : halogène X (F, Cl, Br, I) porté par un carbone sp^3.\nIci : 1-bromopropane.",MOL.halogene],
+    ["Fonctions",Q_FCT,"Éther-oxyde : R–O–R', un oxygène entre deux carbones.\nIci : éthoxyéthane (éther diéthylique).",MOL.ether],
+    ["Fonctions",Q_FCT,"Phénol : groupe –OH porté directement par un cycle aromatique (ce n'est pas un alcool).\nIci : phénol.",MOL.phenol],
+    ["Fonctions",Q_FCT,"Thiol : groupe –SH, l'analogue soufré d'un alcool.\nIci : propane-1-thiol.",MOL.thiol],
+    ["Fonctions",Q_FCT,"Nitrile : groupe –C≡N.\nIci : propanenitrile.",MOL.nitrile],
+    ["Fonctions",Q_FCT,"Chlorure d'acyle : R–CO–Cl, dérivé d'acide très réactif.\nIci : chlorure de propanoyle.",MOL.chlorure],
+    ["Fonctions",Q_FCT,"Anhydride d'acide : R–CO–O–CO–R'.\nIci : anhydride éthanoïque (acétique).",MOL.anhydride],
+    ["Fonctions",Q_FCT,"Amine secondaire : azote lié à deux carbones (R–NH–R').\nIci : N-méthylpropan-1-amine.",MOL.amine2],
+    ["Fonctions",Q_FCT,"Amine tertiaire : azote lié à trois carbones (NR3).\nIci : N,N-diméthyléthanamine.",MOL.amine3],
+    ["Fonctions",Q_FCT,"Imine : double liaison C=N.\nIci : N-méthylpropan-2-imine.",MOL.imine],
+    ["Fonctions",Q_FCT,"Acétal : un même carbone porte deux groupes –OR.\nIci : 1,1-diméthoxyéthane.",MOL.acetal],
+  ]},
+  { version: 4, cartes: [   // notes S1.1 et livre, chapitre 7
+    ["Fonctions",Q_FCT,"Dérivé benzénique (arène) : cycle benzénique, 6 C avec alternance simple/double. Ce n'est pas un alcène.\nIci : méthylbenzène (toluène).",MOL.arene],
+    ["Fonctions",Q_FCT,"Nitro : groupe –NO2 sur un carbone (N porte une charge +, un O une charge −). Fonction monovalente : le C n'est lié qu'au N.\nIci : 2-nitropropane.",MOL.nitro],
+    ["Fonctions",Q_FCT,"Dihalogéno : deux halogènes sur le même carbone (CX2). Fonction divalente.\nIci : 2,2-dichloropropane.",MOL.dihalo],
+    ["Fonctions",Q_FCT,"Trihalogéno : trois halogènes sur le même carbone (CX3). Fonction trivalente.\nIci : 1,1,1-trichloropropane.",MOL.trihalo],
+    ["Fonctions",Q_FCT,"Organomagnésien (organométallique R–Mg–X) : liaison carbone-métal. Nom : halogénure d'alkylmétal.\nIci : iodure d'éthylmagnésium.",MOL.magnesien],
+    ["Fonctions",Q_FCT,"Organolithien (organométallique sans halogène) : liaison carbone-métal. Nom : alkyl + métal.\nIci : butyllithium.",MOL.lithien],
+    ["Fonctions",Q_FCT,"Sel d'acide carboxylique (carboxylate) : R–COO^- M^+, le H de l'acide est remplacé par un métal. Liaison ionique, nommé comme un ester.\nIci : propanoate de sodium.",MOL.sel],
+    ["Fonctions",Q_FCT,"Amide secondaire : R–CO–NH–R', l'azote porte un H et un groupe carboné.\nIci : N-méthylpropanamide.",MOL.amide2],
+    ["Fonctions",Q_FCT,"Amide tertiaire : R–CO–NR'R'', l'azote porte deux groupes carbonés et aucun H.\nIci : N,N-diméthylpropanamide.",MOL.amide3],
+  ]},
+];
+
+// ---------- paquet « Position carbone d'un benzène » ----------
+// une carte par position ou paire de positions ;
 // recto : positions demandées en orange avec « ? » ; verso : schéma numéroté, positions nommées en couleur
 const ACC = "#e0662b", ACC_SOFT = "#fde8dc";
 const POS = { ipso:["ipso","#4a4a44","#ecebe6"], ortho:["ortho","#a03a22","#fbe3dc"], meta:["méta","#1d6b4b","#dcf2e8"], para:["para","#3b3399","#e6e6fb"] };
@@ -221,59 +269,21 @@ function benz(marks, reveal = false){
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-28 18 260 196" width="520" height="392"><g fill="${INK}" font-family="Helvetica, Arial, sans-serif" font-size="16">${g}</g></svg>`;
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
-
-// ---------- paquet de départ : fonctions chimiques ----------
-const Q_FCT = "Quelle fonction chimique est représentée ?";
-// fonctions ajoutées avec la version 3 du paquet
-const FONCTIONS_V3 = [
-  ["Fonctions",Q_FCT,"Alcène : double liaison C=C entre deux carbones sp^2.\nIci : but-1-ène.",MOL.alcene],
-  ["Fonctions",Q_FCT,"Alcyne : triple liaison C≡C, carbones sp (géométrie linéaire).\nIci : pent-2-yne.",MOL.alcyne],
-  ["Fonctions",Q_FCT,"Dérivé halogéné (halogénoalcane) : halogène X (F, Cl, Br, I) porté par un carbone sp^3.\nIci : 1-bromopropane.",MOL.halogene],
-  ["Fonctions",Q_FCT,"Éther-oxyde : R–O–R', un oxygène entre deux carbones.\nIci : éthoxyéthane (éther diéthylique).",MOL.ether],
-  ["Fonctions",Q_FCT,"Phénol : groupe –OH porté directement par un cycle aromatique (ce n'est pas un alcool).\nIci : phénol.",MOL.phenol],
-  ["Fonctions",Q_FCT,"Thiol : groupe –SH, l'analogue soufré d'un alcool.\nIci : propane-1-thiol.",MOL.thiol],
-  ["Fonctions",Q_FCT,"Nitrile : groupe –C≡N.\nIci : propanenitrile.",MOL.nitrile],
-  ["Fonctions",Q_FCT,"Chlorure d'acyle : R–CO–Cl, dérivé d'acide très réactif.\nIci : chlorure de propanoyle.",MOL.chlorure],
-  ["Fonctions",Q_FCT,"Anhydride d'acide : R–CO–O–CO–R'.\nIci : anhydride éthanoïque (acétique).",MOL.anhydride],
-  ["Fonctions",Q_FCT,"Amine secondaire : azote lié à deux carbones (R–NH–R').\nIci : N-méthylpropan-1-amine.",MOL.amine2],
-  ["Fonctions",Q_FCT,"Amine tertiaire : azote lié à trois carbones (NR3).\nIci : N,N-diméthyléthanamine.",MOL.amine3],
-  ["Fonctions",Q_FCT,"Imine : double liaison C=N.\nIci : N-méthylpropan-2-imine.",MOL.imine],
-  ["Fonctions",Q_FCT,"Acétal : un même carbone porte deux groupes –OR.\nIci : 1,1-diméthoxyéthane.",MOL.acetal],
-];
-// fonctions ajoutées avec la version 4 du paquet (notes S1.1 et livre, chapitre 7)
-const FONCTIONS_V4 = [
-  ["Fonctions",Q_FCT,"Dérivé benzénique (arène) : cycle benzénique, 6 C avec alternance simple/double. Ce n'est pas un alcène.\nIci : méthylbenzène (toluène).",MOL.arene],
-  ["Fonctions",Q_FCT,"Nitro : groupe –NO2 sur un carbone (N porte une charge +, un O une charge −). Fonction monovalente : le C n'est lié qu'au N.\nIci : 2-nitropropane.",MOL.nitro],
-  ["Fonctions",Q_FCT,"Dihalogéno : deux halogènes sur le même carbone (CX2). Fonction divalente.\nIci : 2,2-dichloropropane.",MOL.dihalo],
-  ["Fonctions",Q_FCT,"Trihalogéno : trois halogènes sur le même carbone (CX3). Fonction trivalente.\nIci : 1,1,1-trichloropropane.",MOL.trihalo],
-  ["Fonctions",Q_FCT,"Organomagnésien (organométallique R–Mg–X) : liaison carbone-métal. Nom : halogénure d'alkylmétal.\nIci : iodure d'éthylmagnésium.",MOL.magnesien],
-  ["Fonctions",Q_FCT,"Organolithien (organométallique sans halogène) : liaison carbone-métal. Nom : alkyl + métal.\nIci : butyllithium.",MOL.lithien],
-  ["Fonctions",Q_FCT,"Sel d'acide carboxylique (carboxylate) : R–COO^- M^+, le H de l'acide est remplacé par un métal. Liaison ionique, nommé comme un ester.\nIci : propanoate de sodium.",MOL.sel],
-  ["Fonctions",Q_FCT,"Amide secondaire : R–CO–NH–R', l'azote porte un H et un groupe carboné.\nIci : N-méthylpropanamide.",MOL.amide2],
-  ["Fonctions",Q_FCT,"Amide tertiaire : R–CO–NR'R'', l'azote porte deux groupes carbonés et aucun H.\nIci : N,N-diméthylpropanamide.",MOL.amide3],
-];
-// positions des carbones du benzène, ajoutées avec la version 6 du paquet (une carte par position ou paire de positions)
 const PB = "Position carbone d'un benzène";
 const Q_POS1 = "Comment s'appelle la position marquée par rapport au substituant G ?";
 const Q_POS2 = "Comment s'appellent les positions marquées par rapport au substituant G ?";
-const BENZENE_V6 = [
-  [PB,Q_POS1,"Ipso (position 1) : le carbone qui porte directement le substituant G.\nSubstitution ipso : le nouveau groupe remplace G sur ce même carbone.",benz([0]),benz([0],true)],
-  [PB,Q_POS2,"Ortho (positions 2 et 6) : les deux carbones voisins du carbone portant G.\nRelation 1,2 → préfixe o- (ex : o-xylène = 1,2-diméthylbenzène).",benz([1,5]),benz([1,5],true)],
-  [PB,Q_POS2,"Méta (positions 3 et 5) : séparés de G par un carbone.\nRelation 1,3 → préfixe m- (ex : m-xylène = 1,3-diméthylbenzène).",benz([2,4]),benz([2,4],true)],
-  [PB,Q_POS1,"Para (position 4) : le carbone opposé à G, de l'autre côté du cycle.\nRelation 1,4 → préfixe p- (ex : p-xylène = 1,4-diméthylbenzène).",benz([3]),benz([3],true)],
+const BENZENE = [
+  { version: 6, cartes: [
+    [PB,Q_POS1,"Ipso (position 1) : le carbone qui porte directement le substituant G.\nSubstitution ipso : le nouveau groupe remplace G sur ce même carbone.",benz([0]),benz([0],true)],
+    [PB,Q_POS2,"Ortho (positions 2 et 6) : les deux carbones voisins du carbone portant G.\nRelation 1,2 → préfixe o- (ex : o-xylène = 1,2-diméthylbenzène).",benz([1,5]),benz([1,5],true)],
+    [PB,Q_POS2,"Méta (positions 3 et 5) : séparés de G par un carbone.\nRelation 1,3 → préfixe m- (ex : m-xylène = 1,3-diméthylbenzène).",benz([2,4]),benz([2,4],true)],
+    [PB,Q_POS1,"Para (position 4) : le carbone opposé à G, de l'autre côté du cycle.\nRelation 1,4 → préfixe p- (ex : p-xylène = 1,4-diméthylbenzène).",benz([3]),benz([3],true)],
+  ]},
 ];
-const EXAMPLES = [
-  ["Fonctions",Q_FCT,"Alcool : groupe hydroxyle –OH porté par un carbone sp^3.\nIci : propan-1-ol.",MOL.alcool],
-  ["Fonctions",Q_FCT,"Aldéhyde : groupe carbonyle C=O en bout de chaîne (porte un H).\nIci : propanal.",MOL.aldehyde],
-  ["Fonctions",Q_FCT,"Cétone : groupe carbonyle C=O entre deux carbones.\nIci : butanone.",MOL.cetone],
-  ["Fonctions",Q_FCT,"Acide carboxylique : groupe carboxyle –COOH.\nIci : acide propanoïque.",MOL.acide],
-  ["Fonctions",Q_FCT,"Ester : R–COO–R'.\nIci : propanoate d'éthyle.",MOL.ester],
-  ["Fonctions",Q_FCT,"Amide : R–CO–NH2.\nIci : propanamide.",MOL.amide],
-  ["Fonctions",Q_FCT,"Amine primaire : groupe –NH2 sur un carbone.\nIci : propan-1-amine.",MOL.amine],
-  ...FONCTIONS_V3,
-  ...FONCTIONS_V4,
-  ...BENZENE_V6,
-];
+
+// tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
+const LOTS = [...FONCTIONS, ...BENZENE];
+const EXAMPLES = LOTS.flatMap(l => l.cartes);
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
 // depuis la version 5 : on ne garde que les fonctions chimiques.
@@ -331,8 +341,7 @@ function migrate(){
   dropDefaults(state);
   const have = new Set(state.cards.map(c => c.q + "|" + c.a));
   // depuis la v2, on n'ajoute que les nouvelles cartes : celles que tu as supprimées ne reviennent pas
-  const NEW = { 3: FONCTIONS_V3, 4: FONCTIONS_V4, 6: BENZENE_V6 };
-  const added = from >= 2 ? new Set(Object.entries(NEW).filter(([v]) => +v > from).flatMap(([, l]) => l).map(([, q, a]) => q + "|" + a)) : null;
+  const added = from >= 2 ? new Set(LOTS.filter(l => l.version > from).flatMap(l => l.cartes).map(([, q, a]) => q + "|" + a)) : null;
   state.cards.push(...fromExamples().filter(c => !have.has(c.q + "|" + c.a) && (!added || added.has(c.q + "|" + c.a))));
   state.v = DECK_VERSION;
   return true;
