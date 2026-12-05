@@ -63,6 +63,11 @@ button.pick:active{background:var(--bg)}
 .pick .n{font:500 12px var(--f-mono);color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:8px}
 button.pick .n::after{content:"›";font:600 22px/1 var(--f-body);color:var(--accent)}
 .pick.chap{padding-left:28px;font-size:15px}
+/* une partie (ex : S3) regroupe des chapitres dans une matière */
+.pick.part{padding-left:28px}
+.pick.part .title{font-size:16px}
+.pick.chap.in-part{padding-left:44px}
+.part-h{font:700 15px var(--f-display);color:var(--accent);margin:10px 0 0}
 .pick.static{cursor:default}
 .subject .none{padding:0 16px 16px}
 .mat-h{font:700 18px var(--f-display);letter-spacing:-.01em;margin:12px 0 0}
@@ -578,9 +583,133 @@ const PKA_INTRO = [
   ]},
 ];
 
+// ---------- paquet « Thermodynamique › S3 › Chapitre 1 : échanges d'énergie » ----------
+// Cours de L2 S3 (thermodynamique et cinétique 1) et sa liste de savoirs exigibles :
+// chaque savoir a au moins une carte, dans l'ordre de la liste, plus les exercices d'application du cours.
+// Le lot donne la matière et la partie : ses cartes vont dans Thermodynamique, partie S3, chapitre « Chapitre 1 ».
+// Formules : _ pour un indice (T_f, p_ext, δ_{e}X), ^ pour un exposant (J·mol^-1·K^-1).
+const C1 = "Chapitre 1";
+// changements d'état physique : recto, la flèche demandée en orange avec « ? » ; verso, toutes les flèches nommées, la bonne en bleu.
+// Au-dessus des boîtes, les changements qui absorbent de la chaleur ; en dessous, ceux qui en libèrent.
+const CE_BOX = [[4, "SOLIDE"], [162, "LIQUIDE"], [320, "GAZ"]];   // bord gauche et nom ; boîtes de 80 × 34
+const CE = {   // nom, x de départ, x d'arrivée, hauteur du palier
+  fusion: ["fusion", 68, 178, 44], vaporisation: ["vaporisation", 226, 336, 44], sublimation: ["sublimation", 20, 384, 14],
+  solidification: ["solidification", 178, 68, 132], liquefaction: ["liquéfaction", 336, 226, 132], condensation: ["condensation solide", 384, 20, 162],
+};
+// largeur d'un texte en Helvetica, pour ajuster le cadre de chaque nom
+const HW = { a:.556, c:.5, d:.556, e:.556, é:.556, f:.278, i:.222, l:.222, m:.833, n:.556, o:.556, p:.556, q:.556, r:.333, s:.5, t:.278, u:.556, v:.5, " ":.278 };
+const largeur = (t, fs, gras) => [...t].reduce((s, ch) => s + (HW[ch] ?? .6), 0) * fs * (gras ? 1.1 : 1);
+function etats(k, reveal = false){
+  const top = 70, bot = 104;
+  let traits = "", noms = "";
+  Object.entries(CE).forEach(([key, [nom, x0, x1, y]]) => {
+    const on = key === k, haut = y < top, col = on ? (reveal ? "#1f5fd1" : ACC) : (reveal ? "#8a96a3" : "#c9d0d8");
+    const bord = haut ? top : bot, pied = haut ? top - 8 : bot + 8;
+    traits += `<path d="M${x0} ${bord}V${y}H${x1}V${pied}" fill="none" stroke="${col}" stroke-width="${on ? 2.6 : 1.8}"/><path d="M${x1 - 4.5} ${pied}H${x1 + 4.5}L${x1} ${bord}Z" fill="${col}"/>`;
+    if (!on && !reveal) return;
+    const t = reveal ? nom : "?", w = Math.max(largeur(t, 13, on) + 12, 28), x = (x0 + x1) / 2;
+    noms += `<rect x="${fx(x - w / 2)}" y="${y - 10}" width="${fx(w)}" height="20" rx="5" fill="${on ? (reveal ? "#e3ecfb" : ACC_SOFT) : "#ffffff"}" stroke="${col}" stroke-width="1.4"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" fill="${on ? col : "#4a5866"}" font-size="13"${on ? ` font-weight="700"` : ""}>${t}</text>`;
+  });
+  const boites = CE_BOX.map(([x, t]) => `<rect x="${x}" y="${top}" width="80" height="${bot - top}" rx="4" fill="#ffffff" stroke="${INK}" stroke-width="1.6"/><text x="${x + 40}" y="${(top + bot) / 2}" text-anchor="middle" dominant-baseline="central" fill="${INK}" font-size="14" font-weight="700">${t}</text>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 404 176" width="808" height="352"><g font-family="Helvetica, Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">${traits}${boites}${noms}</g></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+const Q_CE = "Comment s'appelle ce changement d'état physique ?";
+// espaces insécables : « L_sub > 0 », « physique ? » ou « 1 L » ne se coupent pas en fin de ligne
+const insec = t => t.replace(/ ([=<>]) /g, "\u00a0$1\u00a0").replace(/ ([?:;!])/g, "\u00a0$1").replace(/(\d) (?=[A-Za-z°])/g, "$1\u00a0");
+const THERMO_S3_C1 = [
+  { version: 11, mat: "Thermodynamique", part: "S3", cartes: [
+    // savoir 1 : système et milieu extérieur
+    [C1, "Qu'est-ce que le système, en thermodynamique ?", "La partie de l'espace où se déroule la transformation.\nIl est limité par une frontière, réelle ou fictive, qu'il faut bien définir."],
+    [C1, "Qu'est-ce que le milieu extérieur ?", "La partie de l'espace qui n'appartient pas au système. C'est depuis le milieu extérieur qu'on observe la transformation.\nLe système peut échanger avec lui de la matière et/ou de l'énergie."],
+    [C1, "Qu'est-ce que l'énergie ?", "La grandeur physique qui représente et quantifie la capacité d'un système à fournir du travail ou de la chaleur."],
+    // savoir 2 : systèmes ouvert, fermé, isolé, adiabatique
+    [C1, "Qu'est-ce qu'un système ouvert ?", "Un système qui échange de la matière et de l'énergie avec le milieu extérieur.\nEx : une cellule vivante, un montage de distillation."],
+    [C1, "Qu'est-ce qu'un système fermé ?", "Un système qui n'échange pas de matière, mais échange de l'énergie (chaleur et/ou travail) avec le milieu extérieur.\nEx : un réacteur clos non isolé thermiquement, un montage à reflux."],
+    [C1, "Qu'est-ce qu'un système isolé ?", "Un système qui n'échange ni matière ni énergie avec le milieu extérieur.\nEx : une bouteille thermos.\nLe système parfaitement isolé n'existe pas : on ne peut pas éviter les échanges de chaleur sur une longue durée."],
+    [C1, "Qu'est-ce qu'un système adiabatique ?", "Un système fermé particulier qui ne peut pas échanger de chaleur avec le milieu extérieur (paroi isolante). Il peut en revanche échanger du travail.\nEx : un calorimètre, un piston isolé thermiquement."],
+    [C1, "Qu'est-ce qu'une variable d'état ?", "Une grandeur qui caractérise l'état du système à un instant donné (T, V, p, n…). Elle est choisie par l'observateur.\nEntre l'instant initial et l'instant final : ΔT = T_f − T_i, ΔV = V_f − V_i, Δp = p_f − p_i."],
+    // savoirs 3 et 4 : grandeurs intensives et extensives
+    [C1, "Qu'est-ce qu'une grandeur intensive ? Cite des exemples.", "Une grandeur qui ne dépend pas de l'étendue du système : elle est indépendante de la quantité de matière et définie en chaque point du système (uniforme si elle a la même valeur partout).\nEx : pression, température, masse volumique, concentration massique, fraction molaire, fraction massique."],
+    [C1, "Propriété d'une grandeur intensive quand on réunit deux systèmes ?", "Elle n'est pas additive.\nEx : deux systèmes identiques (n_0, V_0) aux températures T1 et T2 donnent, réunis, un système (2n_0, 2V_0) à (T1 + T2)/2, et non à T1 + T2."],
+    [C1, "Qu'est-ce qu'une grandeur extensive ? Cite des exemples.", "Une grandeur qui dépend de l'étendue du système : elle est proportionnelle à la quantité de matière et définie pour l'ensemble du système.\nEx : quantité de matière, volume, masse, énergie."],
+    [C1, "Propriété d'une grandeur extensive quand on réunit deux systèmes ?", "Elle est additive.\nEx : deux systèmes de masses m1 et m2 donnent, réunis, un système de masse m1 + m2."],
+    [C1, "Intensive ou extensive : masse, température, volume, pression, quantité de matière, masse volumique, fraction molaire ?", "Extensives : masse, volume, quantité de matière.\nIntensives : température, pression, masse volumique, fraction molaire."],
+    // savoir 5 : équation d'état du gaz parfait
+    [C1, "Équation d'état du gaz parfait, avec les unités S.I. ?", "pV = nRT\np : pression en Pa\nV : volume en m^3\nn : quantité de matière en mol\nR : constante du gaz parfait, 8,31 J·mol^-1·K^-1\nT : température en K"],
+    [C1, "Qu'est-ce qu'une équation d'état ? Quand peut-on utiliser le modèle du gaz parfait ?", "Une relation qui lie des variables d'état qui ne sont pas indépendantes (ex : p, V, n et T).\nLe gaz parfait décrit bien les gaz réels à basse pression. À haute pression, on utilise d'autres équations (van der Waals, viriel…)."],
+    [C1, "Conversions à connaître pour pV = nRT : température, bar, atm, litre, Pa·m^3 ?", "T (K) = θ (°C) + 273,15 ≈ θ (°C) + 273\n1 bar = 10^5 Pa ; 1 atm = 1,01325·10^5 Pa\n1 L = 10^-3 m^3\nPa·m^3 = J (1 Pa = 1 N/m^2, donc Pa·m^3 = N·m = J)"],
+    // savoir 6 : fonction d'état
+    [C1, "Qu'est-ce qu'une fonction d'état ? Exemples ?", "Une grandeur X dont la variation entre deux états 1 et 2 ne dépend pas du chemin suivi, seulement des valeurs de X dans l'état 1 et dans l'état 2 :\nΔX_{1→2} = X2 − X1\nEx : énergie, énergie interne, enthalpie, entropie, enthalpie libre.\nLa chaleur et le travail n'en sont pas."],
+    // savoir 7 : transformations élémentaire et finie
+    [C1, "Transformation élémentaire : définition et notation de la variation d'une variable d'état X ?", "Une transformation est l'évolution du système d'un état initial vers un état final.\nÉlémentaire : les deux états sont très proches.\nVariation notée dX (notation différentielle : dT, dV, dp, dn…)."],
+    [C1, "Transformation finie : définition et notation de la variation d'une variable d'état X ?", "Une transformation est l'évolution du système d'un état initial vers un état final.\nFinie : les deux états sont éloignés.\nVariation notée ΔX = X_f − X_i."],
+    // savoir 8 : isobare, isotherme, isochore, adiabatique
+    [C1, "Qu'est-ce qu'une transformation isobare ?", "Une transformation qui s'effectue à pression constante."],
+    [C1, "Qu'est-ce qu'une transformation isotherme ?", "Une transformation qui s'effectue à température constante : la température du système reste constante."],
+    [C1, "Qu'est-ce qu'une transformation isochore ?", "Une transformation qui s'effectue à volume constant."],
+    [C1, "Qu'est-ce qu'une transformation adiabatique ?", "Une transformation qui s'effectue sans échange de chaleur avec le milieu extérieur."],
+    [C1, "Isotherme ou monotherme : quelle différence ?", "Isotherme : la température du système reste constante.\nMonotherme : le milieu extérieur est à température constante.\nAstuce : iso- comme système, mono- comme milieu extérieur. Même idée pour monobare (pression du milieu extérieur constante)."],
+    [C1, "Quand un système est-il en équilibre ?", "Quand ses variables d'état n'évoluent pas dans le temps et qu'il n'échange ni matière ni énergie avec le milieu extérieur :\néquilibre thermique (T uniforme), mécanique (p uniforme) et chimique (composition uniforme), avec T = T_ext et p = p_ext."],
+    // savoirs 9 et 10 : transformations spontanée, réversible, irréversible
+    [C1, "Qu'est-ce qu'une transformation spontanée ?", "Elle se produit dans un seul sens, sans qu'un apport d'énergie soit nécessaire, et aboutit à un état d'équilibre.\nEx : un gaz qui se détend dans une enceinte vide mise en communication ; du chlorure de sodium qui se dissout dans l'eau."],
+    [C1, "Qu'est-ce qu'une transformation réversible ?", "Une transformation théorique : une suite d'états d'équilibre infiniment proches.\nElle suit un chemin parfaitement connu, qui peut être parcouru dans les deux sens."],
+    [C1, "Qu'est-ce qu'une transformation irréversible ? Les transformations réelles le sont-elles ?", "Une transformation non réversible : elle suit un chemin non connu et s'effectue dans un seul sens.\nToutes les transformations réelles sont irréversibles."],
+    [C1, "Pourquoi imaginer un chemin réversible pour calculer la variation d'une fonction d'état lors d'une transformation réelle ?", "La variation d'une fonction d'état ne dépend que des états initial et final. On peut donc la calculer sur un chemin réversible entre les mêmes états, où les valeurs des variables d'état sont connues (voir chapitre 2)."],
+    // savoir 11 : axiome de bilan, grandeur conservative
+    [C1, "Énonce l'axiome de bilan d'une grandeur extensive X.", "Transformation finie : ΔX = X_e + X_i\nTransformation élémentaire : dX = δ_{e}X + δ_{i}X\nX_e : terme d'échange avec le milieu extérieur.\nX_i : terme interne, nul, > 0 (création interne de X) ou < 0 (destruction interne de X)."],
+    [C1, "Qu'est-ce qu'une grandeur conservative ? Exemples ?", "Une grandeur extensive sans création ni destruction interne : X_i = 0, donc ΔX = X_e.\nEx : la masse, la charge. La quantité de matière n'est pas conservative."],
+    // savoir 12 : propriétés de l'énergie
+    [C1, "Quelles sont les propriétés de l'énergie ?", "Symbole E, s'exprime en J.\nGrandeur extensive.\nGrandeur conservative : E_i = 0 donc ΔE = E_e (elle ne varie que par des échanges avec le milieu extérieur).\nFonction d'état."],
+    [C1, "L'énergie peut-elle être créée ou détruite ?", "Non : elle change simplement de forme lors des échanges entre un système et son milieu extérieur (moteur électrique : électrique → mécanique ; radiateur : électrique → thermique ; cellule photovoltaïque : solaire → électrique).\nC'est la base du premier principe (chapitre 2)."],
+    // savoir 13 : chaleur et travail
+    [C1, "Quels sont les deux modes d'échange de l'énergie (nom et symbole) ?", "La chaleur Q et le travail W, exprimés en J.\nCe sont des grandeurs de transfert (ou d'échange) : elles traduisent la transformation d'une forme d'énergie en une autre."],
+    [C1, "Q et W sont-ils des fonctions d'état ? Comment les note-t-on pour une transformation élémentaire ?", "En général non : leurs valeurs dépendent du chemin suivi par la transformation.\nTransformation élémentaire : δQ et δW (et non dQ, dW)."],
+    [C1, "« La chaleur d'un système » : cette expression a-t-elle un sens ?", "Non. « L'énergie d'un système » a un sens, mais pas « la chaleur d'un système » ni « le travail d'un système » : Q et W sont des échanges, pas des grandeurs que le système possède."],
+    // savoir 14 : conventions de signe
+    [C1, "Convention de signe pour les échanges d'énergie ?", "Ce qui est reçu (gagné, absorbé) par le système est compté positivement.\nCe qui est fourni (cédé, libéré) par le système est compté négativement."],
+    [C1, "Le système fournit du travail et de la chaleur : signes de W et Q ?", "W < 0 et Q < 0.\nExemple du cours : détente non adiabatique d'un gaz."],
+    [C1, "Le système reçoit du travail et de la chaleur : signes de W et Q ?", "W > 0 et Q > 0.\nExemple du cours : compression non adiabatique d'un gaz."],
+    [C1, "Le système reçoit du travail et fournit de la chaleur : signes de W et Q ?", "W > 0 et Q < 0.\nExemple du cours : système de freinage."],
+    [C1, "Le système fournit du travail et reçoit de la chaleur : signes de W et Q ?", "W < 0 et Q > 0.\nExemple du cours : moteur automobile."],
+    // savoir 15 : chaleur sensible et chaleur latente
+    [C1, "Quels sont les deux types de chaleur échangée ?", "La chaleur sensible : liée à un changement de température, donc détectable au toucher.\nLa chaleur latente (du latin latere, caché) : liée à un changement d'état physique d'un corps pur, qui se fait à température constante, donc pas détectable au toucher."],
+    // savoir 16 : partie d'un système
+    [C1, "Chaleur échangée lors d'un changement de température isobare d'une partie d'un système (transformation finie) ?", "Q = C·(T_f − T_i), avec C supposée indépendante de T\nC : capacité calorifique de la partie du système, en J·K^-1 (ou J·°C^-1)\nT_f, T_i : températures finale et initiale (°C ou K)\nÉlémentaire : δQ = C·dT"],
+    [C1, "Que représente la capacité calorifique C d'une partie d'un système ? Exemples de parties ?", "La chaleur nécessaire pour élever de 1 K (ou 1 °C) la température de cette partie, sous une pression donnée.\nEx : l'enceinte d'un calorimètre et ses accessoires (thermomètre, agitateur), une bombe calorimétrique, l'enceinte d'un piston, la paroi d'un réacteur."],
+    // savoir 17 : corps pur
+    [C1, "Chaleur échangée lors d'un changement de température isobare d'une quantité n de corps pur (transformation finie) ?", "Q = n·C_p·(T_f − T_i), avec C_p supposée indépendante de T\nn : quantité de matière en mol\nC_p : capacité calorifique molaire à pression constante, en J·K^-1·mol^-1 (ou J·°C^-1·mol^-1)\nÉlémentaire : δQ = n·C_p·dT"],
+    [C1, "Chaleur échangée lors d'un changement de température isobare d'une masse m de corps pur (transformation finie) ?", "Q = m·c_p·(T_f − T_i), avec c_p supposée indépendante de T\nm : masse en kg\nc_p : capacité calorifique massique à pression constante, en J·K^-1·kg^-1 (ou J·°C^-1·kg^-1 ; aussi J·K^-1·g^-1)\nÉlémentaire : δQ = m·c_p·dT"],
+    [C1, "Que représentent C_p et c_p ? Que signifie l'indice p ?", "C_p : chaleur nécessaire pour élever de 1 K (ou 1 °C) la température de 1 mol du corps pur, sous une pression donnée.\nc_p : la même chose pour 1 kg.\nL'indice p : l'échange de chaleur se fait à pression constante.\nC_p et c_p dépendent de l'état physique du corps pur et de la température."],
+    [C1, "Comment calculer Q quand C_p varie avec la température ?", "Sur un petit intervalle de température : C_p constante (ou valeur moyenne).\nSur un grand intervalle : C_p = a + b·T (ou a + b·T + c·T^2), avec des paramètres propres à chaque état physique, et on intègre :\nQ = n·[a·T + b·T^2/2 (+ c·T^3/3)] entre T_i et T_f"],
+    [C1, "Exercice : chaleur échangée par 100 g d'eau liquide chauffée de 25 °C à 60 °C sous 1 bar ? (c_p = 4,18 J·g^-1·K^-1)", "Q = m·c_p·(T_f − T_i) = 100 × 4,18 × (60 − 25) = 1,46·10^4 J\nQ > 0 : chaleur reçue par le système.\n(c_p est en J·g^-1·K^-1, donc m en g ; un écart de 35 °C vaut 35 K.)"],
+    // savoir 18 : changements d'état physique
+    [C1, "Qu'est-ce qui caractérise un changement d'état physique d'un corps pur ?", "Il se fait à température constante, caractéristique du corps pur sous une pression donnée : la température de changement d'état physique, notée T_ce.\nEx : sous 1 atm, l'eau se solidifie à 0 °C et se vaporise à 100 °C."],
+    [C1, Q_CE, "Fusion : solide → liquide.\nElle absorbe de la chaleur : L_fus > 0.", etats("fusion"), etats("fusion", true)],
+    [C1, Q_CE, "Vaporisation : liquide → gaz.\nElle absorbe de la chaleur : L_vap > 0.", etats("vaporisation"), etats("vaporisation", true)],
+    [C1, Q_CE, "Sublimation : solide → gaz, directement.\nElle absorbe de la chaleur : L_sub > 0.", etats("sublimation"), etats("sublimation", true)],
+    [C1, Q_CE, "Solidification : liquide → solide.\nElle libère de la chaleur : L_sol = −L_fus < 0.", etats("solidification"), etats("solidification", true)],
+    [C1, Q_CE, "Liquéfaction (ou condensation liquide) : gaz → liquide.\nElle libère de la chaleur : L_liq = −L_vap < 0.", etats("liquefaction"), etats("liquefaction", true)],
+    [C1, Q_CE, "Condensation solide : gaz → solide, directement.\nElle libère de la chaleur : L_cds = −L_sub < 0.", etats("condensation"), etats("condensation", true)],
+    // savoirs 19, 20 et 21 : chaleurs latentes
+    [C1, "Chaleur échangée lors du changement d'état physique d'une quantité n ou d'une masse m de corps pur ?", "Q = n·L_ce ou Q = m·ℓ_ce\nn en mol ; m en kg\nL_ce : chaleur latente molaire de changement d'état physique, en J·mol^-1\nℓ_ce : chaleur latente massique de changement d'état physique, en J·kg^-1"],
+    [C1, "Que représentent L_ce et ℓ_ce ? Quel est leur autre nom ?", "La chaleur fournie ou reçue lors du changement d'état physique de 1 mol (L_ce) ou de 1 kg (ℓ_ce) du corps pur, à la température T_ce, sous une pression donnée.\nAutre nom : enthalpie de changement d'état physique (chapitre 2)."],
+    [C1, "Signe des chaleurs latentes de fusion, vaporisation et sublimation ? Pourquoi ?", "Positif : L_fus, L_vap, L_sub > 0 (de même ℓ_fus, ℓ_vap, ℓ_sub > 0).\nRompre les liaisons intermoléculaires nécessite un apport de chaleur."],
+    [C1, "Signe des chaleurs latentes de solidification, liquéfaction et condensation solide ? Pourquoi ?", "Négatif : L_sol, L_liq, L_cds < 0 (de même ℓ_sol, ℓ_liq, ℓ_cds < 0).\nLa formation des liaisons intermoléculaires libère de la chaleur."],
+    [C1, "Relation entre les chaleurs latentes de deux changements d'état physique « opposés » ?", "Elles sont de signes opposés :\nL_sol = −L_fus ; ℓ_sol = −ℓ_fus\nL_liq = −L_vap ; ℓ_liq = −ℓ_vap\nL_cds = −L_sub ; ℓ_cds = −ℓ_sub"],
+    [C1, "Exercice : chaleur échangée quand 180 g d'eau liquide à 0 °C deviennent de la glace à 0 °C sous 1 bar ? (M = 18,0 g·mol^-1 ; L_fus = 6,0 kJ·mol^-1)", "La solidification est l'opposée de la fusion : Q = n·L_sol = −(m/M)·L_fus\nQ = −(180/18,0) × 6,0·10^3 = −6,0·10^4 J\nQ < 0 : chaleur cédée par le système."],
+    // savoirs 22 et 23 : travail mécanique
+    [C1, "Qu'est-ce que le travail W ?", "C'est toujours le travail d'une force (W pour work) : travail mécanique de la force de pesanteur ou de la force de pression extérieure, travail électrique de la force électrostatique…"],
+    [C1, "Travail mécanique de la force de pesanteur (transformation finie) ?", "W_mec = m·g·(h_f − h_i)\nW_mec : travail mécanique en J\nm : masse du système en kg\ng : accélération de la pesanteur en m·s^-2\nh_f, h_i : hauteurs finale et initiale du système en m"],
+    [C1, "Travail mécanique de la force de pression extérieure, à p_ext constante (transformation finie) ?", "W_mec = −p_ext·(V_f − V_i)\nW_mec en J ; p_ext : pression exercée par le milieu extérieur sur le système, en Pa ; V_f, V_i : volumes final et initial en m^3\n(On intègre δW = −p_ext·dV de l'état i à l'état f.)"],
+    [C1, "Travail mécanique de la force de pression extérieure pour une transformation élémentaire ?", "δW_mec = −p_ext·dV\n(d pour la variation du volume, une variable d'état ; δ pour le travail, qui n'est pas une fonction d'état.)"],
+    [C1, "Pourquoi un signe « − » dans W_mec = −p_ext·(V_f − V_i) ?", "À cause de la convention de signe :\ndétente : V_f > V_i donc W_mec < 0, le système fournit du travail ;\ncompression : V_f < V_i donc W_mec > 0, le système reçoit du travail."],
+    [C1, "Exercice : travail échangé quand l'air d'un piston passe de 1,0 L à 2,0 L sous p_ext = 1,0 bar ?", "W_mec = −p_ext·(V_f − V_i) = −1,0·10^5 × (2,0 − 1,0)·10^-3 = −1,0·10^2 J\nW_mec < 0 : travail cédé par le système (détente).\nConvertir : 1 bar = 10^5 Pa ; 1 L = 10^-3 m^3."],
+  ].map(([ch, q, a, ...img]) => [ch, insec(q), insec(a), ...img]) },
+];
+
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
-const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO];
-const EXAMPLES = LOTS.flatMap(l => l.cartes);
+const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1];
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
 // depuis la version 5 : on ne garde que les fonctions chimiques.
@@ -598,10 +727,11 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 10;
+const DECK_VERSION = 11;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
-// matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre.
+// matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre,
+// éventuellement rangé dans une partie (ex : S3) : matière › partie › chapitre.
 const MATIERES = ["Thermodynamique", "Chimie organique", "Chimie analytique"];
 // les cartes faites avant l'arrivée des matières (sans champ mat) sont toutes de la chimie organique
 const DEFAULT_MAT = "Chimie organique";
@@ -612,12 +742,13 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-// H2O -> H₂O ; ^ -> exposant (Na^+, 10^-14, 2^{n}) ; SN1/SN2/E1/E2 gardés tels quels
+// H2O -> H₂O ; ^ -> exposant (Na^+, 10^-14, 2^{n}) ; _ -> indice (C_p, δ_{e}X) ; SN1/SN2/E1/E2 gardés tels quels
 function chem(text){
   let s = esc(text || "");
   s = s.replace(/\bS_?N([12])\b/g, "S<sub>N</sub>$1").replace(/\bE([12])\b/g, "E⁠$1");
   s = s.replace(/\^(\{([^}]*)\}|[+\-−]?[0-9]*[+\-−]?)/g, (m, g, inner) => "<sup>" + (inner ?? g) + "</sup>");
   s = s.replace(/([A-Za-z\)\]])(\d+)(?![^<]*<\/sup>)/g, (m, a, d) => a + "<sub>" + d + "</sub>");
+  s = s.replace(/_\{([^}]*)\}/g, "<sub>$1</sub>");
   s = s.replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>");
   return s;
 }
@@ -634,8 +765,8 @@ const imgTag = (v, cls = "mol") => {
   return (typeof v === "string" && v.startsWith("img:")) ? `<div class="${cls} missing">Image pas encore téléchargée</div>` : "";
 };
 
-// les paquets par défaut sont tous de la chimie organique
-const fromExamples = () => EXAMPLES.map(([chap,q,a,qImg,aImg], i) => ({ id: "ex" + DECK_VERSION + "-" + i, mat: DEFAULT_MAT, chap, q, a, qImg: qImg || "", aImg: aImg || "", box: 0, ok: 0, ko: 0, t: 1 }));
+// un lot peut donner sa matière et sa partie ; sans elles, ses cartes sont de la chimie organique, sans partie
+const fromExamples = () => LOTS.flatMap(l => l.cartes.map(c => [l, ...c])).map(([l, chap, q, a, qImg, aImg], i) => ({ id: "ex" + DECK_VERSION + "-" + i, mat: l.mat || DEFAULT_MAT, ...(l.part ? { part: l.part } : {}), chap, q, a, qImg: qImg || "", aImg: aImg || "", box: 0, ok: 0, ko: 0, t: 1 }));
 
 function migrate(){
   const from = state.v || 0;
@@ -777,7 +908,7 @@ function mergeDecks(local, remote){
   // doublons (même carte créée sur deux appareils) : on garde la plus révisée
   const seen = new Map();
   cards.forEach(c => {
-    const k = matOf(c) + "|" + c.chap + "|" + c.q + "|" + c.a + "|" + (c.qImg || "") + "|" + (c.aImg || "");
+    const k = matOf(c) + "|" + partOf(c) + "|" + c.chap + "|" + c.q + "|" + c.a + "|" + (c.qImg || "") + "|" + (c.aImg || "");
     const o = seen.get(k);
     if (!o) seen.set(k, c);
     else {
@@ -902,7 +1033,7 @@ async function importFile(file){
     if (!j || !Array.isArray(j.cards)) throw 0;
     const now = Date.now();
     const incoming = j.cards.filter(c => c && typeof c === "object" && (c.q || c.qImg) && (c.a || c.aImg)).map(c => ({
-      id: String(c.id || uid()), ...(c.mat ? { mat: String(c.mat) } : {}), chap: String(c.chap || "Sans chapitre"), q: String(c.q || ""), a: String(c.a || ""),
+      id: String(c.id || uid()), ...(c.mat ? { mat: String(c.mat) } : {}), ...(c.part ? { part: String(c.part) } : {}), chap: String(c.chap || "Sans chapitre"), q: String(c.q || ""), a: String(c.a || ""),
       qImg: cleanImg(c.qImg), aImg: cleanImg(c.aImg), box: Math.max(0, Math.min(4, c.box|0)), ok: c.ok|0, ko: c.ko|0, t: now }));
     const ids = new Set(incoming.map(c => c.id)), keys = new Set(incoming.map(c => c.q + "|" + c.a));
     state.cards.filter(c => !ids.has(c.id) && keys.has(c.q + "|" + c.a)).forEach(c => { state.deleted[c.id] = now - 1; });
@@ -915,22 +1046,39 @@ async function importFile(file){
 
 // ---------- logique ----------
 const matOf = c => c.mat || DEFAULT_MAT;
+const partOf = c => c.part || "";
 const chapOf = c => c.chap || "Sans chapitre";
+// où se range la carte, affiché en haut de la carte : « S3 · Chapitre 1 », ou le chapitre seul
+const lieu = c => (partOf(c) ? partOf(c) + " · " : "") + chapOf(c);
 // les matières fixes d'abord, puis celles venues d'un fichier importé
 const matieres = extra => [...new Set([...MATIERES, ...state.cards.map(matOf), ...(extra ? [extra] : [])])];
 const chapters = () => [...new Set(state.cards.map(chapOf))];
-// cartes à réviser (sans les introductions) d'une matière, et d'un seul chapitre si on le donne
-const toReview = (mat, chap) => state.cards.filter(c => matOf(c) === mat && (!chap || chapOf(c) === chap) && !isIntro(c));
+const parts = () => [...new Set(state.cards.map(partOf).filter(Boolean))];
+// rangement d'un lot de cartes : [{ part, chaps }] dans l'ordre d'arrivée ; part "" = chapitres rangés directement dans la matière
+function rangement(cards){
+  const out = [], byPart = new Map();
+  cards.forEach(c => {
+    const p = partOf(c), ch = chapOf(c);
+    if (!byPart.has(p)){ const g = { part: p, chaps: [] }; byPart.set(p, g); out.push(g); }
+    const g = byPart.get(p);
+    if (!g.chaps.includes(ch)) g.chaps.push(ch);
+  });
+  return out;
+}
+// cartes à réviser (sans les introductions) d'une matière ; d'une seule partie et d'un seul chapitre si on les donne
+// (part undefined = toutes les parties ; part "" = les chapitres sans partie)
+const toReview = (mat, part, chap) => state.cards.filter(c => matOf(c) === mat && (part === undefined || partOf(c) === part) && (!chap || chapOf(c) === chap) && !isIntro(c));
 const nCartes = n => n + " carte" + (n > 1 ? "s" : "");
 
-function startSession(mat, chap){
-  const pool = toReview(mat, chap);
+function startSession(mat, part, chap){
+  const pool = toReview(mat, part, chap);
   if (!pool.length) return;
   const shuffled = pool.map(c => [c.box + Math.random() * 0.9, c]).sort((a,b) => a[0]-b[0]).map(x => x[1]);
   const picked = shuffled.slice(0, 20);
   // la carte d'introduction d'un paquet passe toujours en premier, dès qu'une carte de ce paquet est tirée
-  const chs = new Set(picked.map(chapOf));
-  const intros = state.cards.filter(c => isIntro(c) && matOf(c) === mat && chs.has(chapOf(c)));
+  const where = c => partOf(c) + "|" + chapOf(c);
+  const chs = new Set(picked.map(where));
+  const intros = state.cards.filter(c => isIntro(c) && matOf(c) === mat && chs.has(where(c)));
   ui.lastMat = mat;
   ui.session = { ids: [...intros, ...picked].map(c => c.id), i: 0, flipped: false, ok: 0, ko: 0, retry: [] };
   render(); window.scrollTo(0, 0);
@@ -966,16 +1114,21 @@ function renderHome(){
       <div class="pick head static"><span class="name"><span class="title">${esc(m)}</span><span class="sub">Aucune carte pour l'instant</span></span></div>
       <div class="none"><button class="ghost" data-new-in="${esc(m)}">+ Créer une carte</button></div>
     </section>`;
-    const chs = [...new Set(pool.map(chapOf))];
+    const gs = rangement(pool), n = f => nCartes(pool.filter(f).length);
+    const chapRow = (p, ch) => `<button class="pick chap${p ? " in-part" : ""}" data-rev-mat="${esc(m)}" data-rev-part="${esc(p)}" data-rev-chap="${esc(ch)}"><span class="name">${esc(ch)}</span><span class="n">${n(c => partOf(c) === p && chapOf(c) === ch)}</span></button>`;
+    // une partie montre toujours ses chapitres ; les chapitres sans partie ne sont listés que s'il y a de quoi choisir
+    const rows = gs.map(g => g.part
+      ? `<button class="pick part" data-rev-mat="${esc(m)}" data-rev-part="${esc(g.part)}"><span class="name"><span class="title">${esc(g.part)}</span><span class="sub">Toute la partie</span></span><span class="n">${n(c => partOf(c) === g.part)}</span></button>` + g.chaps.map(ch => chapRow(g.part, ch)).join("")
+      : (gs.length > 1 || g.chaps.length > 1 ? g.chaps.map(ch => chapRow("", ch)).join("") : "")).join("");
     return `<section class="subject">
       <button class="pick head" data-rev-mat="${esc(m)}"><span class="name"><span class="title">${esc(m)}</span><span class="sub">Toute la matière</span></span><span class="n">${nCartes(pool.length)}</span></button>
-      ${chs.length > 1 ? chs.map(ch => `<button class="pick chap" data-rev-mat="${esc(m)}" data-rev-chap="${esc(ch)}"><span class="name">${esc(ch)}</span><span class="n">${nCartes(pool.filter(c => chapOf(c) === ch).length)}</span></button>`).join("") : ""}
+      ${rows}
     </section>`;
   }).join("");
   return `<div style="display:flex;flex-direction:column;gap:16px">
     <p class="eyebrow">Matière</p>
     <div class="subjects">${blocks}</div>
-    <p class="hint">Touche une matière ou un chapitre pour lancer une révision (20 cartes au plus). Les cartes ratées reviennent en premier.</p>
+    <p class="hint">Touche une matière, une partie ou un chapitre pour lancer une révision (20 cartes au plus). Les cartes ratées reviennent en premier.</p>
   </div>`;
 }
 
@@ -1003,8 +1156,8 @@ function renderSession(){
     <div class="row"><span class="hint">${s.i+1} / ${s.ids.length}</span><button class="ghost" id="quit">Arrêter</button></div>
     <div class="progress"><i style="width:${(s.i/s.ids.length)*100}%"></i></div>
     <div class="stage"><button class="card ${s.flipped ? "flipped" : ""}" id="card" aria-label="Retourner la carte">
-      <div class="face front"><div class="meta"><span>${esc(c.chap || "")}</span><span>${intro ? "Introduction" : LEVELS[c.box|0]}</span></div>${faceBody(c.q, c.qImg)}<div class="foot">${intro ? "Touche pour lire l'explication" : "Touche pour voir la réponse"}</div></div>
-      <div class="face back${intro ? " intro" : ""}"><div class="meta"><span>${intro ? "À savoir" : "Réponse"}</span><span>${esc(c.chap || "")}</span></div>${faceBody(c.a, c.aImg)}<div class="foot">${intro ? "Place aux fiches de chaque groupe" : "Tu la savais ?"}</div></div>
+      <div class="face front"><div class="meta"><span>${esc(lieu(c))}</span><span>${intro ? "Introduction" : LEVELS[c.box|0]}</span></div>${faceBody(c.q, c.qImg)}<div class="foot">${intro ? "Touche pour lire l'explication" : "Touche pour voir la réponse"}</div></div>
+      <div class="face back${intro ? " intro" : ""}"><div class="meta"><span>${intro ? "À savoir" : "Réponse"}</span><span>${esc(lieu(c))}</span></div>${faceBody(c.a, c.aImg)}<div class="foot">${intro ? "Place aux fiches de chaque groupe" : "Tu la savais ?"}</div></div>
     </button></div>
     ${s.flipped ? (intro ? `<button class="primary" id="next">Compris, on continue</button>` : `<div class="grade"><button class="ko" id="ko">Pas su</button><button class="okb" id="ok">Su</button></div>`) : `<button class="primary" id="flip">${intro ? "Voir l'explication" : "Voir la réponse"}</button>`}
   </div>`;
@@ -1013,14 +1166,15 @@ function renderSession(){
 function renderList(){
   if (!state.cards.length) return `<div class="empty">Aucune carte.<br><br><div class="form-actions"><button class="primary" id="add">Nouvelle carte</button><button class="ghost" id="examples">Ajouter le paquet de départ</button></div></div>`;
   const item = c => { const th = c.qImg || c.aImg; return `<button class="item${th ? " has-img" : ""}" data-edit="${c.id}"><span class="q">${chem(c.q || "(image)")}</span><span class="a">${chem((c.a || "(image)").split("\n")[0])}</span>${th ? imgTag(th, "thumb") : ""}<span class="lvl">${isIntro(c) ? "Intro" : LEVELS[c.box|0]}</span></button>`; };
-  // rangées par matière, puis par chapitre ; les matières sans carte n'apparaissent pas ici
+  // rangées par matière, puis par partie et par chapitre ; les matières sans carte n'apparaissent pas ici
   const groups = matieres().map(m => {
     const mc = state.cards.filter(c => matOf(c) === m);
     if (!mc.length) return "";
-    return `<h2 class="mat-h">${esc(m)}</h2>` + [...new Set(mc.map(chapOf))].map(ch => {
-      const items = mc.filter(c => chapOf(c) === ch);
+    const chap = (p, ch) => {
+      const items = mc.filter(c => partOf(c) === p && chapOf(c) === ch);
       return `<div class="chapter-h"><p class="eyebrow">${esc(ch)}</p><span class="hint">${items.length}</span></div>${items.map(item).join("")}`;
-    }).join("");
+    };
+    return `<h2 class="mat-h">${esc(m)}</h2>` + rangement(mc).map(g => (g.part ? `<h3 class="part-h">${esc(g.part)}</h3>` : "") + g.chaps.map(ch => chap(g.part, ch)).join("")).join("");
   }).join("");
   return `<div style="display:flex;flex-direction:column;gap:12px"><button class="primary" id="add">+ Nouvelle carte</button><div class="list">${groups}</div>${backupHTML()}</div>`;
 }
@@ -1040,13 +1194,14 @@ function renderForm(){
   return `<form class="form" id="form">
     <p class="eyebrow">${c.id ? "Modifier la carte" : "Nouvelle carte"}</p>
     <label>Matière<select id="f-mat">${matieres(c.mat).map(m => `<option${m === matOf(c) ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+    <label>Partie (facultatif)<input id="f-part" list="part-list" value="${esc(c.part || "")}" placeholder="ex : S3"><datalist id="part-list">${parts().map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>
     <label>Chapitre<input id="f-chap" list="chap-list" value="${esc(c.chap || "")}" placeholder="ex : Fonctions"><datalist id="chap-list">${chapters().map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>
     <label>Question<textarea id="f-q" placeholder="ex : Quelle fonction est représentée ?">${esc(c.q || "")}</textarea></label>
     ${imgField("qImg", "Image de la question (optionnel)")}
     <label>Réponse<textarea id="f-a" placeholder="ex : Ester R–COO–R'">${esc(c.a || "")}</textarea></label>
     ${imgField("aImg", "Image de la réponse (optionnel)")}
     ${ui.imgErr ? `<p class="err">${esc(ui.imgErr)}</p>` : ""}
-    <p class="hint">Astuce : CH3 s'affiche CH<sub>3</sub>. Mets ^ pour un exposant : Nu^- donne Nu<sup>-</sup>, sp^3 donne sp<sup>3</sup>. Pour une image, une photo de ton cours ou un SVG exporté depuis ChemDraw ou MolView marche.</p>
+    <p class="hint">Astuce : CH3 s'affiche CH<sub>3</sub>. Mets ^ pour un exposant : Nu^- donne Nu<sup>-</sup>, sp^3 donne sp<sup>3</sup>. Mets _ pour un indice : C_p donne C<sub>p</sub>. Pour une image, une photo de ton cours ou un SVG exporté depuis ChemDraw ou MolView marche.</p>
     <div class="form-actions"><button class="primary" type="submit" ${ui.imgBusy ? "disabled" : ""}>Enregistrer</button><button class="ghost" type="button" id="cancel">Annuler</button></div>
     ${c.id ? (ui.confirmDel
       ? `<div class="form-actions"><button class="ghost danger" type="button" id="del-yes">Oui, supprimer</button><button class="ghost" type="button" id="del-no">Garder</button></div>`
@@ -1056,12 +1211,12 @@ function renderForm(){
 
 function syncForm(){
   if (!ui.editing || !document.getElementById("form")) return;
-  ui.editing.mat = $("#f-mat").value; ui.editing.chap = $("#f-chap").value; ui.editing.q = $("#f-q").value; ui.editing.a = $("#f-a").value;
+  ui.editing.mat = $("#f-mat").value; ui.editing.part = $("#f-part").value; ui.editing.chap = $("#f-chap").value; ui.editing.q = $("#f-q").value; ui.editing.a = $("#f-a").value;
 }
 
 function bind(){
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
-  document.querySelectorAll("[data-rev-mat]").forEach(b => b.onclick = () => startSession(b.dataset.revMat, b.dataset.revChap));
+  document.querySelectorAll("[data-rev-mat]").forEach(b => b.onclick = () => startSession(b.dataset.revMat, b.dataset.revPart, b.dataset.revChap));
   document.querySelectorAll("[data-new-in]").forEach(b => b.onclick = () => { ui.tab = "cards"; ui.editing = { mat: b.dataset.newIn, chap: "" }; ui.confirmDel = false; ui.imgErr = ""; render(); window.scrollTo(0,0); });
   document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { ui.editing = { ...state.cards.find(c => c.id === b.dataset.edit) }; ui.confirmDel = false; ui.imgErr = ""; render(); window.scrollTo(0,0); });
   const flip = () => { ui.session.flipped = !ui.session.flipped; render(); };
@@ -1105,12 +1260,12 @@ function bind(){
   if (f) f.onsubmit = e => {
     e.preventDefault();
     if (ui.imgBusy) return;
-    const q = $("#f-q").value.trim(), a = $("#f-a").value.trim(), chap = $("#f-chap").value.trim() || "Sans chapitre", mat = $("#f-mat").value || DEFAULT_MAT;
+    const q = $("#f-q").value.trim(), a = $("#f-a").value.trim(), chap = $("#f-chap").value.trim() || "Sans chapitre", mat = $("#f-mat").value || DEFAULT_MAT, part = $("#f-part").value.trim();
     const { qImg = "", aImg = "" } = ui.editing;
     if (!q && !qImg){ ui.imgErr = "Ajoute une question ou une image pour le recto."; syncForm(); render(); return; }
     if (!a && !aImg){ ui.imgErr = "Ajoute une réponse ou une image pour le verso."; syncForm(); render(); return; }
-    if (ui.editing.id){ Object.assign(state.cards.find(c => c.id === ui.editing.id), { mat, q, a, chap, qImg, aImg, t: Date.now() }); }
-    else state.cards.push({ id: uid(), mat, chap, q, a, qImg, aImg, box: 0, ok: 0, ko: 0, t: Date.now() });
+    if (ui.editing.id){ Object.assign(state.cards.find(c => c.id === ui.editing.id), { mat, part, q, a, chap, qImg, aImg, t: Date.now() }); }
+    else state.cards.push({ id: uid(), mat, ...(part ? { part } : {}), chap, q, a, qImg, aImg, box: 0, ok: 0, ko: 0, t: Date.now() });
     ui.lastMat = mat; ui.editing = null; ui.imgErr = ""; save(); render();
   };
 }
