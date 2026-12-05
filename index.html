@@ -338,8 +338,172 @@ const ARYLES = [
   ]},
 ];
 
+// ---------- paquet « pKa des couples acido-basiques » ----------
+// recto et verso : le couple acide / base dessiné côte à côte (le verso ajoute le pKa et les noms).
+// Molécules organiques : formule topologique, charges entourées ; le reste : formule brute.
+const PKA = "pKa des couples acido-basiques";
+const Q_PKA = "Quel est le pK_a de ce couple acide / base ?";
+const LB = 30;   // longueur d'une liaison
+const go = (p, deg, l = LB) => [p[0] + l * Math.cos(deg * Math.PI / 180), p[1] + l * Math.sin(deg * Math.PI / 180)];
+const fx = n => n.toFixed(1);
+// largeur approchée d'un texte en Helvetica (en em) : sert au cadrage et à placer les charges
+const EMW = { H:.72, C:.72, N:.72, O:.78, S:.67, F:.61, R:.72, P:.67, B:.67, I:.28, r:.33, l:.22 };
+const emW = t => [...t].reduce((s, ch) => s + (EMW[ch] ?? (/[₀-₉]/.test(ch) ? .28 : /[0-9]/.test(ch) ? .56 : .6)), 0);
+// structure topologique : liaisons au format seg(), étiquettes [x, y, texte, ancre, charge], charges seules [x, y, signe]
+// ancre : "c" centrée, "l" premier caractère sur l'atome, "r" dernier caractère sur l'atome (H₃C)
+function topo(){
+  const s = { b: [], l: [], c: [] };
+  s.bond = (p, q, type = 0, ta = 0, tb = 0) => { s.b.push([p[0], p[1], q[0], q[1], type, ta, tb]); return q; };
+  s.at = (p, t, q = "") => { s.l.push([p[0], p[1], t, t.length > 1 ? (t[0] === "H" ? "r" : "l") : "c", q]); return p; };
+  s.chg = (p, q) => { s.c.push([p[0], p[1], q]); };
+  return s;
+}
+// cycle à 6 sommets de centre c, sommet 0 dans la direction a0 ; dbl : arêtes doubles (i → i+1) ; cut : sommets portant une étiquette
+function hexa(s, c, a0 = 0, dbl = [0, 2, 4], cut = []){
+  const V = [0,1,2,3,4,5].map(i => go(c, a0 + 60 * i));
+  V.forEach((p, i) => { const j = (i + 1) % 6; s.bond(p, V[j], dbl.includes(i) ? 3 : 0, cut.includes(i) ? T : 0, cut.includes(j) ? T : 0); });
+  return V;
+}
+// charge entourée (⊕ / ⊖)
+function charge(x, y, q){
+  return `<circle cx="${fx(x)}" cy="${fx(y)}" r="6" fill="#ffffff" stroke="${INK}" stroke-width="1.3"/><path d="M${fx(x - 3.2)} ${fx(y)}H${fx(x + 3.2)}${q === "+" ? `M${fx(x)} ${fx(y - 3.2)}V${fx(y + 3.2)}` : ""}" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`;
+}
+// une structure prête à placer : dessin dans son repère + cadre
+function frag(s){
+  const xs = [], ys = [], add = (x, y) => { xs.push(x); ys.push(y); };
+  let lab = "", chg = "";
+  s.b.forEach(b => { add(b[0], b[1]); add(b[2], b[3]); });
+  s.l.forEach(([x, y, t, a, q]) => {
+    const w = emW(t) * 16, x0 = a === "r" ? x + 5.5 - w : a === "l" ? x - 5.5 : x - w / 2;
+    lab += `<text x="${fx(a === "r" ? x + 5.5 : a === "l" ? x - 5.5 : x)}" y="${fx(y)}" text-anchor="${a === "r" ? "end" : a === "l" ? "start" : "middle"}" dominant-baseline="central">${t}</text>`;
+    add(x0, y - 9); add(x0 + w, y + 9);
+    if (q){ chg += charge(x0 + w + 6.5, y - 10, q); add(x0 + w + 13, y - 16.5); }
+  });
+  s.c.forEach(([x, y, q]) => { chg += charge(x, y, q); add(x - 6.5, y - 6.5); add(x + 6.5, y + 6.5); });
+  const g = `<g stroke="${INK}" stroke-width="2.2" stroke-linecap="round" fill="none">${s.b.map(seg).join("")}</g><g fill="${INK}" font-family="Helvetica, Arial, sans-serif" font-size="16">${lab}</g>${chg}`;
+  return { g, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+// formule brute, même écriture que les cartes : chiffres en indice, ^ pour la charge (HPO4^{2-})
+function brut(src, fs = 19){
+  let tsp = "", w = 0, cur = 0;
+  const put = (t, lvl) => {
+    const size = lvl ? fs * .68 : fs, dy = lvl > 0 ? fs * .3 : lvl < 0 ? -fs * .45 : 0;
+    tsp += `<tspan dy="${fx(dy - cur)}"${lvl ? ` font-size="${fx(size)}"` : ""}>${t}</tspan>`;
+    cur = dy; w += emW(t) * size;
+  };
+  src.replace(/\^\{([^}]*)\}|\^([+-]?\d*[+-]?)|(\d+)|([^\d^]+)/g, (m, s1, s2, sub, txt) => {
+    if (txt) put(txt, 0); else if (sub) put(sub, 1); else put((s1 ?? s2).replace(/-/g, "−"), -1);
+    return m;
+  });
+  return { g: `<text x="0" y="0" fill="${INK}" font-family="Helvetica, Arial, sans-serif" font-size="${fs}">${tsp}</text>`, x0: 0, x1: w, y0: -fs, y1: fs * .45 };
+}
+// le couple : acide / base, centrés en hauteur ; largeur mini pour que tous les dessins gardent la même échelle
+function couple(A, B){
+  const gap = 15, sl = 12, pad = 9;
+  const ax = -A.x0, ay = -(A.y0 + A.y1) / 2, sx = A.x1 - A.x0 + gap;
+  const bx = sx + sl + gap - B.x0, by = -(B.y0 + B.y1) / 2, w0 = bx + B.x1;
+  const W = Math.max(w0 + 2 * pad, 300), H = Math.max(A.y1 - A.y0, B.y1 - B.y0, 34) + 2 * pad;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${fx((w0 - W) / 2)} ${fx(-H / 2)} ${fx(W)} ${fx(H)}" width="${Math.round(W * 2)}" height="${Math.round(H * 2)}"><g transform="translate(${fx(ax)} ${fx(ay)})">${A.g}</g><line x1="${fx(sx + sl)}" y1="-15" x2="${fx(sx)}" y2="15" stroke="#8a96a3" stroke-width="2" stroke-linecap="round"/><g transform="translate(${fx(bx)} ${fx(by)})">${B.g}</g></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+const brutes = (a, b) => couple(brut(a), brut(b));
+// groupes qui reviennent : O–H ou O⁻ en bout de liaison, CF₃ dessiné avec ses trois F
+const oh = (s, p, deg, base) => s.at(s.bond(p, go(p, deg), 0, 0, T), base ? "O" : "OH", base ? "-" : "");
+const cf3 = (s, c, dirs) => dirs.forEach(d => s.at(s.bond(c, go(c, d), 0, 0, T), "F"));
+const D = {   // chaque dessin prend base = false (l'acide) ou true (la base)
+  triflique: base => { const s = topo(), c = [0, 0], S = go(c, 0); cf3(s, c, [180, -90, 90]); s.at(s.bond(c, S, 0, 0, T), "S");
+    s.at(s.bond(S, go(S, -90), 2, T, T), "O"); s.at(s.bond(S, go(S, 90), 2, T, T), "O"); s.at(s.bond(S, go(S, 0), 0, T, T), base ? "O" : "OH", base ? "-" : ""); return frag(s); },
+  tfa: base => { const s = topo(), c = [0, 0], k = s.bond(c, go(c, -30)); cf3(s, c, [-150, 150, 90]); s.at(s.bond(k, go(k, -90), 2, 0, T), "O"); oh(s, k, 30, base); return frag(s); },
+  cf3oh: base => { const s = topo(), c = [0, 0]; cf3(s, c, [180, -90, 90]); oh(s, c, 0, base); return frag(s); },
+  acetique: base => { const s = topo(), k = s.bond([0, 0], go([0, 0], -30)); s.at(s.bond(k, go(k, -90), 2, 0, T), "O"); oh(s, k, 30, base); return frag(s); },
+  phenol: base => { const s = topo(), v = hexa(s, [0, 0])[0]; oh(s, v, 0, base); return frag(s); },
+  methanol: base => { const s = topo(), c = s.at([0, 0], "H₃C"); s.at(s.bond(c, go(c, 0, 34), 0, T, T), base ? "O" : "OH", base ? "-" : ""); return frag(s); },
+  ethanol: base => { const s = topo(), k = s.bond([0, 0], go([0, 0], -30)); oh(s, k, 30, base); return frag(s); },
+  tbutanol: base => { const s = topo(), c = [0, 0]; [180, -90, 90].forEach(d => s.bond(c, go(c, d))); oh(s, c, 0, base); return frag(s); },
+  benzonitrile: base => { const s = topo(), v = hexa(s, [0, 0])[0], k = s.bond(v, go(v, 0)), n = s.bond(k, go(k, 0), 4, 0, T);
+    s.at(n, "N", base ? "" : "+"); if (!base) s.at(s.bond(n, go(n, 0), 0, T, T), "H"); return frag(s); },
+  // amide : R–C(=O)–N ; l'amide protoné porte son H⁺ sur l'oxygène
+  amide: (O, oq, N, nq) => { const s = topo(), c = [0, 0]; s.bond(s.at(go(c, 150), "R"), c, 0, T, 0);
+    s.at(s.bond(c, go(c, -90), 2, 0, T), O, oq); s.at(s.bond(c, go(c, 30), 0, 0, T), N, nq); return frag(s); },
+  aniline: (N, q) => { const s = topo(), v = hexa(s, [0, 0])[0]; s.at(s.bond(v, go(v, 0), 0, 0, T), N, q); return frag(s); },
+  pyridine: base => { const s = topo(), n = hexa(s, [0, 0], 0, [0, 2, 4], [0])[0];
+    s.at(n, "N", base ? "" : "+"); if (!base) s.at(s.bond(n, go(n, 0), 0, T, T), "H"); return frag(s); },
+  rn: (N, q) => { const s = topo(), r = s.at([0, 0], "R"); s.at(s.bond(r, go(r, 0, 34), 0, T, T), N, q); return frag(s); },
+  et3n: base => { const s = topo(), n = [0, 0];
+    [[150, -150], [30, -30], [90, 150]].forEach(([a, b]) => { const k = s.bond(n, go(n, a), 0, T, 0); s.bond(k, go(k, b)); });
+    s.at(n, "N", base ? "" : "+"); if (!base) s.at(s.bond(n, go(n, -90), 0, T, T), "H"); return frag(s); },
+  ipr2n: base => { const s = topo(), n = [0, 0];
+    [[150, -150], [30, -30]].forEach(([a, b]) => { const k = s.bond(n, go(n, a), 0, T, 0); s.bond(k, go(k, b)); s.bond(k, go(k, 90)); });
+    s.at(n, "N", base ? "-" : ""); if (!base) s.at(s.bond(n, go(n, -90), 0, T, T), "H"); return frag(s); },
+  dicetone: base => { const s = topo(), r = s.at([0, 0], "R"), c1 = s.bond(r, go(r, -30), 0, T, 0);
+    s.at(s.bond(c1, go(c1, -90), 2, 0, T), "O"); const c2 = s.bond(c1, go(c1, 30)), c3 = s.bond(c2, go(c2, -30));
+    s.at(s.bond(c3, go(c3, -90), 2, 0, T), "O"); s.at(s.bond(c3, go(c3, 30), 0, 0, T), "R"); if (base) s.chg(go(c2, 90, 15), "-"); return frag(s); },
+  acetone: base => { const s = topo(), c2 = s.bond([0, 0], go([0, 0], -30)); s.at(s.bond(c2, go(c2, -90), 2, 0, T), "O");
+    const c3 = s.bond(c2, go(c2, 30)); if (base) s.chg(go(c3, -30, 14), "-"); return frag(s); },
+  acetonitrile: base => { const s = topo(), c1 = [0, 0], c2 = s.bond(c1, go(c1, 0)); s.at(s.bond(c2, go(c2, 0), 4, 0, T), "N");
+    if (base) s.chg(go(c1, 180, 14), "-"); return frag(s); },
+  acetylene: base => { const s = topo(), h = s.at([0, 0], "H"), c1 = s.bond(h, go(h, 0), 0, T, 0), c2 = s.bond(c1, go(c1, 0), 4);
+    if (base) s.chg(go(c2, 0, 14), "-"); else s.at(s.bond(c2, go(c2, 0), 0, 0, T), "H"); return frag(s); },
+  benzene: base => { const s = topo(), v = hexa(s, [0, 0])[0]; if (base) s.chg(go(v, 0, 14), "-"); return frag(s); },
+  vinyl: base => { const s = topo(), r = s.at([0, 0], "R"), c1 = s.bond(r, go(r, -30), 0, T, 0), c2 = s.bond(c1, go(c1, 30), 3);
+    if (base) s.chg(go(c2, -30, 14), "-"); return frag(s); },
+  ethane: base => { const s = topo(), c = s.at([0, 0], "H₃C"); s.at(s.bond(c, go(c, 0, 34), 0, T, T), base ? "CH₂" : "CH₃", base ? "-" : ""); return frag(s); },
+};
+const topoC = name => couple(D[name](false), D[name](true));
+// [image du couple, réponse] dans l'ordre de la fiche
+const PK = [
+  // acides minéraux et eau
+  [topoC("triflique"), "CF3SO3H / CF3SO3^- : pK_a = −14\nAcide triflique (trifluorométhanesulfonique) / ion triflate."],
+  [brutes("HI", "I^-"), "HI / I^- : pK_a = −11\nAcide iodhydrique / ion iodure."],
+  [brutes("HBr", "Br^-"), "HBr / Br^- : pK_a = −9\nAcide bromhydrique / ion bromure."],
+  [brutes("HCl", "Cl^-"), "HCl / Cl^- : pK_a ≈ −6 à −7 (selon les diapos)\nAcide chlorhydrique / ion chlorure."],
+  [brutes("H2SO4", "HSO4^-"), "H2SO4 / HSO4^- : pK_a = −3\nAcide sulfurique / ion hydrogénosulfate."],
+  [brutes("H3O^+", "H2O"), "H3O^+ / H2O : pK_a = −1,7\nIon oxonium / eau."],
+  [brutes("H3PO4", "H2PO4^-"), "H3PO4 / H2PO4^- : pK_a = 2\nAcide phosphorique / ion dihydrogénophosphate."],
+  [brutes("HF", "F^-"), "HF / F^- : pK_a = 3,2\nAcide fluorhydrique / ion fluorure."],
+  [brutes("H2PO4^-", "HPO4^{2-}"), "H2PO4^- / HPO4^{2-} : pK_a = 7\nIon dihydrogénophosphate / ion hydrogénophosphate."],
+  [brutes("HCO3^-", "CO3^{2-}"), "HCO3^- / CO3^{2-} : pK_a = 10\nIon hydrogénocarbonate / ion carbonate."],
+  [brutes("H2O", "OH^-"), "H2O / OH^- : pK_a = 15,7 dans l'eau ; 32 dans le DMSO\nEau / ion hydroxyde."],
+  [brutes("H2", "H^-"), "H2 / H^- : pK_a = 36\nDihydrogène / ion hydrure."],
+  // acides carboxyliques, alcools, phénol
+  [topoC("tfa"), "CF3CO2H / CF3CO2^- : pK_a = 0\nAcide trifluoroacétique (TFA) / ion trifluoroacétate."],
+  [topoC("cf3oh"), "CF3OH / CF3O^- : pK_a = 0\nTrifluorométhanol / ion trifluorométhanolate."],
+  [topoC("acetique"), "CH3COOH / CH3COO^- : pK_a = 4,7 dans l'eau ; 12,3 dans le DMSO\nAcide acétique (éthanoïque) / ion acétate (éthanoate)."],
+  [topoC("phenol"), "PhOH / PhO^- : pK_a = 10\nPhénol / ion phénolate."],
+  [topoC("methanol"), "CH3OH / CH3O^- : pK_a = 16\nMéthanol / ion méthanolate."],
+  [topoC("ethanol"), "CH3CH2OH / CH3CH2O^- : pK_a = 15,5 à 16 (selon les diapos)\nÉthanol / ion éthanolate."],
+  [topoC("tbutanol"), "(CH3)3COH / (CH3)3CO^- : pK_a = 19\ntert-Butanol / ion tert-butanolate."],
+  // composés azotés
+  [topoC("benzonitrile"), "PhC≡NH^+ / PhC≡N : pK_a = −10\nBenzonitrile protoné / benzonitrile."],
+  [couple(D.amide("OH", "+", "NH₂", ""), D.amide("O", "", "NH₂", "")), "RC(=OH^+)NH2 / RCONH2 : pK_a = 0\nAmide protoné / amide. Le H^+ se fixe sur l'oxygène du C=O, pas sur l'azote."],
+  [couple(D.aniline("NH₃", "+"), D.aniline("NH₂", "")), "PhNH3^+ / PhNH2 : pK_a = 4,6\nIon anilinium / aniline."],
+  [topoC("pyridine"), "C5H5NH^+ / C5H5N : pK_a = 5\nIon pyridinium / pyridine."],
+  [brutes("NH4^+", "NH3"), "NH4^+ / NH3 : pK_a = 9\nIon ammonium / ammoniac."],
+  [couple(D.rn("NH₃", "+"), D.rn("NH₂", "")), "RNH3^+ / RNH2 : pK_a = 10\nIon alkylammonium / amine primaire."],
+  [topoC("et3n"), "Et3NH^+ / Et3N : pK_a = 11\nIon triéthylammonium / triéthylamine."],
+  [couple(D.amide("O", "", "NH₂", ""), D.amide("O", "", "NH", "-")), "RCONH2 / RCONH^- : pK_a = 16\nAmide (ex : acétamide CH3CONH2) / sa base conjuguée, déprotonée sur l'azote."],
+  [couple(D.aniline("NH₂", ""), D.aniline("NH", "-")), "PhNH2 / PhNH^- : pK_a = 27\nAniline / sa base conjuguée, déprotonée sur l'azote."],
+  [couple(D.rn("NH₂", ""), D.rn("NH", "-")), "RNH2 / RNH^- : pK_a = 35\nAmine primaire / ion amidure."],
+  [topoC("ipr2n"), "(iPr)2NH / (iPr)2N^- : pK_a = 36\nDiisopropylamine / ion diisopropylamidure (la base du LDA)."],
+  [brutes("NH3", "NH2^-"), "NH3 / NH2^- : pK_a = 38\nAmmoniac / ion amidure."],
+  // acides carbonés (C–H)
+  [topoC("dicetone"), "RCOCH2COR / RCOCH^-COR : pK_a = 9\nβ-dicétone / carbanion (H du CH2 entre les deux C=O)."],
+  [topoC("acetone"), "CH3COCH3 / CH3COCH2^- : pK_a = 20\nAcétone (propanone) / ion énolate (H en α du C=O)."],
+  [topoC("acetonitrile"), "CH3CN / ^-CH2CN : pK_a = 25\nAcétonitrile / son carbanion (H en α du C≡N)."],
+  [topoC("acetylene"), "HC≡CH / HC≡C^- : pK_a = 25\nAcétylène (éthyne) / ion acétylure.\nMême valeur pour un alcyne vrai : HC≡CR / ^-C≡CR."],
+  [topoC("benzene"), "C6H6 / C6H5^- : pK_a = 43\nBenzène / anion phényle."],
+  [topoC("vinyl"), "RCH=CH2 / RCH=CH^- : pK_a = 45\nAlcène / anion vinyle."],
+  [brutes("CH4", "CH3^-"), "CH4 / CH3^- : pK_a = 50\nMéthane / anion méthyle."],
+  [topoC("ethane"), "CH3CH3 / CH3CH2^- : pK_a = 50\nÉthane / anion éthyle."],
+  // protonation de HF
+  [brutes("H2F^+", "HF"), "H2F^+ / HF : pK_a = −10\nHF protoné / acide fluorhydrique."],
+];
+const PKAS = [
+  { version: 8, cartes: PK.map(([img, a]) => [PKA, Q_PKA, a, img, img]) },
+];
+
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
-const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES];
+const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS];
 const EXAMPLES = LOTS.flatMap(l => l.cartes);
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
@@ -358,7 +522,7 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 7;
+const DECK_VERSION = 8;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 // matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre.
@@ -739,8 +903,9 @@ function renderHome(){
   </div>`;
 }
 
+// le texte est dans un <span> : sans lui, chaque indice ou exposant devient un bloc à part dans la boîte flex
 function faceBody(text, img){
-  return `<div class="body">${imgTag(img)}${text ? `<div class="txt${img ? " with-img" : ""}">${chem(text)}</div>` : ""}</div>`;
+  return `<div class="body">${imgTag(img)}${text ? `<div class="txt${img ? " with-img" : ""}"><span>${chem(text)}</span></div>` : ""}</div>`;
 }
 
 function renderSession(){
