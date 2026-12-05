@@ -50,13 +50,23 @@ h1{font-family:var(--f-display);font-size:22px;margin:0;letter-spacing:-.01em}
 button{font-family:inherit}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .eyebrow{font:600 12px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer}
-.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
-.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center}
-.box b{display:block;font:700 20px var(--f-display);font-variant-numeric:tabular-nums}
-.box span{font-size:11px;color:var(--muted)}
+/* écran Réviser : une case par matière, on touche ce qu'on veut réviser */
+.subjects{display:flex;flex-direction:column;gap:12px}
+.subject{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pick{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;box-sizing:border-box;border:0;background:transparent;color:inherit;text-align:left;padding:14px 16px;font-size:16px;cursor:pointer}
+.pick + .pick{border-top:1px solid var(--line)}
+button.pick:active{background:var(--bg)}
+@media (hover:hover){button.pick:hover{background:var(--bg)}}
+.pick .name{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+.pick .title{font:700 18px var(--f-display);letter-spacing:-.01em}
+.pick .sub{font-size:13px;color:var(--muted)}
+.pick .n{font:500 12px var(--f-mono);color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:8px}
+button.pick .n::after{content:"›";font:600 22px/1 var(--f-body);color:var(--accent)}
+.pick.chap{padding-left:28px;font-size:15px}
+.pick.static{cursor:default}
+.subject .none{padding:0 16px 16px}
+.mat-h{font:700 18px var(--f-display);letter-spacing:-.01em;margin:12px 0 0}
+.mat-h:first-child{margin-top:0}
 .primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:15px;font-weight:600;font-size:17px;cursor:pointer;width:100%}
 .ghost{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer}
 .hint{font-size:13px;color:var(--muted);margin:0}
@@ -351,8 +361,12 @@ function dropDefaults(st){
 const DECK_VERSION = 7;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
+// matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre.
+const MATIERES = ["Thermodynamique", "Chimie organique", "Chimie analytique"];
+// les cartes faites avant l'arrivée des matières (sans champ mat) sont toutes de la chimie organique
+const DEFAULT_MAT = "Chimie organique";
 let state = { cards: [], v: DECK_VERSION };
-let ui = { tab: "rev", chap: "Toutes", session: null, editing: null, confirmDel: false, imgBusy: null, imgErr: "" };
+let ui = { tab: "rev", lastMat: DEFAULT_MAT, session: null, editing: null, confirmDel: false, imgBusy: null, imgErr: "" };
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -380,7 +394,8 @@ const imgTag = (v, cls = "mol") => {
   return (typeof v === "string" && v.startsWith("img:")) ? `<div class="${cls} missing">Image pas encore téléchargée</div>` : "";
 };
 
-const fromExamples = () => EXAMPLES.map(([chap,q,a,qImg,aImg], i) => ({ id: "ex" + DECK_VERSION + "-" + i, chap, q, a, qImg: qImg || "", aImg: aImg || "", box: 0, ok: 0, ko: 0, t: 1 }));
+// les paquets par défaut sont tous de la chimie organique
+const fromExamples = () => EXAMPLES.map(([chap,q,a,qImg,aImg], i) => ({ id: "ex" + DECK_VERSION + "-" + i, mat: DEFAULT_MAT, chap, q, a, qImg: qImg || "", aImg: aImg || "", box: 0, ok: 0, ko: 0, t: 1 }));
 
 function migrate(){
   const from = state.v || 0;
@@ -522,7 +537,7 @@ function mergeDecks(local, remote){
   // doublons (même carte créée sur deux appareils) : on garde la plus révisée
   const seen = new Map();
   cards.forEach(c => {
-    const k = c.chap + "|" + c.q + "|" + c.a + "|" + (c.qImg || "") + "|" + (c.aImg || "");
+    const k = matOf(c) + "|" + c.chap + "|" + c.q + "|" + c.a + "|" + (c.qImg || "") + "|" + (c.aImg || "");
     const o = seen.get(k);
     if (!o) seen.set(k, c);
     else {
@@ -647,7 +662,7 @@ async function importFile(file){
     if (!j || !Array.isArray(j.cards)) throw 0;
     const now = Date.now();
     const incoming = j.cards.filter(c => c && typeof c === "object" && (c.q || c.qImg) && (c.a || c.aImg)).map(c => ({
-      id: String(c.id || uid()), chap: String(c.chap || "Sans chapitre"), q: String(c.q || ""), a: String(c.a || ""),
+      id: String(c.id || uid()), ...(c.mat ? { mat: String(c.mat) } : {}), chap: String(c.chap || "Sans chapitre"), q: String(c.q || ""), a: String(c.a || ""),
       qImg: cleanImg(c.qImg), aImg: cleanImg(c.aImg), box: Math.max(0, Math.min(4, c.box|0)), ok: c.ok|0, ko: c.ko|0, t: now }));
     const ids = new Set(incoming.map(c => c.id)), keys = new Set(incoming.map(c => c.q + "|" + c.a));
     state.cards.filter(c => !ids.has(c.id) && keys.has(c.q + "|" + c.a)).forEach(c => { state.deleted[c.id] = now - 1; });
@@ -659,19 +674,26 @@ async function importFile(file){
 }
 
 // ---------- logique ----------
-const chapters = () => [...new Set(state.cards.map(c => c.chap || "Sans chapitre"))];
-const inChap = c => ui.chap === "Toutes" || (c.chap || "Sans chapitre") === ui.chap;
+const matOf = c => c.mat || DEFAULT_MAT;
+const chapOf = c => c.chap || "Sans chapitre";
+// les matières fixes d'abord, puis celles venues d'un fichier importé
+const matieres = extra => [...new Set([...MATIERES, ...state.cards.map(matOf), ...(extra ? [extra] : [])])];
+const chapters = () => [...new Set(state.cards.map(chapOf))];
+// cartes à réviser (sans les introductions) d'une matière, et d'un seul chapitre si on le donne
+const toReview = (mat, chap) => state.cards.filter(c => matOf(c) === mat && (!chap || chapOf(c) === chap) && !isIntro(c));
+const nCartes = n => n + " carte" + (n > 1 ? "s" : "");
 
-function startSession(){
-  const pool = state.cards.filter(c => inChap(c) && !isIntro(c));
+function startSession(mat, chap){
+  const pool = toReview(mat, chap);
   if (!pool.length) return;
   const shuffled = pool.map(c => [c.box + Math.random() * 0.9, c]).sort((a,b) => a[0]-b[0]).map(x => x[1]);
   const picked = shuffled.slice(0, 20);
   // la carte d'introduction d'un paquet passe toujours en premier, dès qu'une carte de ce paquet est tirée
-  const chs = new Set(picked.map(c => c.chap || "Sans chapitre"));
-  const intros = state.cards.filter(c => isIntro(c) && inChap(c) && chs.has(c.chap || "Sans chapitre"));
+  const chs = new Set(picked.map(chapOf));
+  const intros = state.cards.filter(c => isIntro(c) && matOf(c) === mat && chs.has(chapOf(c)));
+  ui.lastMat = mat;
   ui.session = { ids: [...intros, ...picked].map(c => c.id), i: 0, flipped: false, ok: 0, ko: 0, retry: [] };
-  render();
+  render(); window.scrollTo(0, 0);
 }
 
 function grade(known){
@@ -696,21 +718,24 @@ function render(){
   bind();
 }
 
-function chipsHTML(){
-  const chs = ["Toutes", ...chapters()];
-  return `<div class="chips">${chs.map(c => `<button class="chip" data-chap="${esc(c)}" aria-pressed="${ui.chap === c}">${esc(c)}</button>`).join("")}</div>`;
-}
-
+// une case par matière : toucher la matière ou un de ses chapitres lance directement la révision
 function renderHome(){
-  const pool = state.cards.filter(c => inChap(c) && !isIntro(c));
-  const counts = [0,0,0,0,0]; pool.forEach(c => counts[Math.max(0, Math.min(4, c.box|0))]++);
-  if (!state.cards.length) return `<div class="empty">Aucune carte pour l'instant.<br><br><button class="primary" id="go-add">Créer ma première carte</button></div>`;
+  const blocks = matieres().map(m => {
+    const pool = toReview(m);
+    if (!pool.length) return `<section class="subject">
+      <div class="pick head static"><span class="name"><span class="title">${esc(m)}</span><span class="sub">Aucune carte pour l'instant</span></span></div>
+      <div class="none"><button class="ghost" data-new-in="${esc(m)}">+ Créer une carte</button></div>
+    </section>`;
+    const chs = [...new Set(pool.map(chapOf))];
+    return `<section class="subject">
+      <button class="pick head" data-rev-mat="${esc(m)}"><span class="name"><span class="title">${esc(m)}</span><span class="sub">Toute la matière</span></span><span class="n">${nCartes(pool.length)}</span></button>
+      ${chs.length > 1 ? chs.map(ch => `<button class="pick chap" data-rev-mat="${esc(m)}" data-rev-chap="${esc(ch)}"><span class="name">${esc(ch)}</span><span class="n">${nCartes(pool.filter(c => chapOf(c) === ch).length)}</span></button>`).join("") : ""}
+    </section>`;
+  }).join("");
   return `<div style="display:flex;flex-direction:column;gap:16px">
-    <p class="eyebrow">Chapitre</p>${chipsHTML()}
-    <p class="eyebrow">Où en sont tes ${pool.length} cartes</p>
-    <div class="stats">${counts.map((n,i) => `<div class="box"><b>${n}</b><span>${LEVELS[i]}</span></div>`).join("")}</div>
-    <button class="primary" id="start">Réviser ${Math.min(20, pool.length)} cartes</button>
-    <p class="hint">Les cartes ratées reviennent en premier. Une carte « su » monte d'un niveau, une carte « pas su » repart au début.</p>
+    <p class="eyebrow">Matière</p>
+    <div class="subjects">${blocks}</div>
+    <p class="hint">Touche une matière ou un chapitre pour lancer une révision (20 cartes au plus). Les cartes ratées reviennent en premier.</p>
   </div>`;
 }
 
@@ -746,10 +771,15 @@ function renderSession(){
 
 function renderList(){
   if (!state.cards.length) return `<div class="empty">Aucune carte.<br><br><div class="form-actions"><button class="primary" id="add">Nouvelle carte</button><button class="ghost" id="examples">Ajouter le paquet de départ</button></div></div>`;
-  const groups = chapters().map(ch => {
-    const items = state.cards.filter(c => (c.chap || "Sans chapitre") === ch);
-    return `<div class="chapter-h"><p class="eyebrow">${esc(ch)}</p><span class="hint">${items.length}</span></div>
-      ${items.map(c => { const th = c.qImg || c.aImg; return `<button class="item${th ? " has-img" : ""}" data-edit="${c.id}"><span class="q">${chem(c.q || "(image)")}</span><span class="a">${chem((c.a || "(image)").split("\n")[0])}</span>${th ? imgTag(th, "thumb") : ""}<span class="lvl">${isIntro(c) ? "Intro" : LEVELS[c.box|0]}</span></button>`; }).join("")}`;
+  const item = c => { const th = c.qImg || c.aImg; return `<button class="item${th ? " has-img" : ""}" data-edit="${c.id}"><span class="q">${chem(c.q || "(image)")}</span><span class="a">${chem((c.a || "(image)").split("\n")[0])}</span>${th ? imgTag(th, "thumb") : ""}<span class="lvl">${isIntro(c) ? "Intro" : LEVELS[c.box|0]}</span></button>`; };
+  // rangées par matière, puis par chapitre ; les matières sans carte n'apparaissent pas ici
+  const groups = matieres().map(m => {
+    const mc = state.cards.filter(c => matOf(c) === m);
+    if (!mc.length) return "";
+    return `<h2 class="mat-h">${esc(m)}</h2>` + [...new Set(mc.map(chapOf))].map(ch => {
+      const items = mc.filter(c => chapOf(c) === ch);
+      return `<div class="chapter-h"><p class="eyebrow">${esc(ch)}</p><span class="hint">${items.length}</span></div>${items.map(item).join("")}`;
+    }).join("");
   }).join("");
   return `<div style="display:flex;flex-direction:column;gap:12px"><button class="primary" id="add">+ Nouvelle carte</button><div class="list">${groups}</div>${backupHTML()}</div>`;
 }
@@ -768,6 +798,7 @@ function renderForm(){
   const c = ui.editing;
   return `<form class="form" id="form">
     <p class="eyebrow">${c.id ? "Modifier la carte" : "Nouvelle carte"}</p>
+    <label>Matière<select id="f-mat">${matieres(c.mat).map(m => `<option${m === matOf(c) ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
     <label>Chapitre<input id="f-chap" list="chap-list" value="${esc(c.chap || "")}" placeholder="ex : Fonctions"><datalist id="chap-list">${chapters().map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>
     <label>Question<textarea id="f-q" placeholder="ex : Quelle fonction est représentée ?">${esc(c.q || "")}</textarea></label>
     ${imgField("qImg", "Image de la question (optionnel)")}
@@ -784,22 +815,21 @@ function renderForm(){
 
 function syncForm(){
   if (!ui.editing || !document.getElementById("form")) return;
-  ui.editing.chap = $("#f-chap").value; ui.editing.q = $("#f-q").value; ui.editing.a = $("#f-a").value;
+  ui.editing.mat = $("#f-mat").value; ui.editing.chap = $("#f-chap").value; ui.editing.q = $("#f-q").value; ui.editing.a = $("#f-a").value;
 }
 
 function bind(){
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
-  document.querySelectorAll("[data-chap]").forEach(b => b.onclick = () => { ui.chap = b.dataset.chap; render(); });
+  document.querySelectorAll("[data-rev-mat]").forEach(b => b.onclick = () => startSession(b.dataset.revMat, b.dataset.revChap));
+  document.querySelectorAll("[data-new-in]").forEach(b => b.onclick = () => { ui.tab = "cards"; ui.editing = { mat: b.dataset.newIn, chap: "" }; ui.confirmDel = false; ui.imgErr = ""; render(); window.scrollTo(0,0); });
   document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { ui.editing = { ...state.cards.find(c => c.id === b.dataset.edit) }; ui.confirmDel = false; ui.imgErr = ""; render(); window.scrollTo(0,0); });
-  on("start", startSession);
-  on("go-add", () => { ui.tab = "cards"; ui.editing = { chap: "" }; render(); });
   const flip = () => { ui.session.flipped = !ui.session.flipped; render(); };
   on("card", flip); on("flip", flip);
   on("ok", () => grade(true)); on("ko", () => grade(false));
   on("next", () => { ui.session.i++; ui.session.flipped = false; render(); });
   on("quit", () => { ui.session = null; render(); });
   on("retry", () => { const r = ui.session.retry; ui.session = { ids: r, i: 0, flipped: false, ok: 0, ko: 0, retry: [] }; render(); });
-  on("add", () => { ui.editing = { chap: ui.chap !== "Toutes" ? ui.chap : "" }; ui.confirmDel = false; ui.imgErr = ""; render(); });
+  on("add", () => { ui.editing = { mat: ui.lastMat, chap: "" }; ui.confirmDel = false; ui.imgErr = ""; render(); });
   on("examples", () => { state.cards.push(...fromExamples()); save(); render(); });
   on("cancel", () => { ui.editing = null; ui.imgErr = ""; render(); });
   on("del", () => { syncForm(); ui.confirmDel = true; render(); });
@@ -834,13 +864,13 @@ function bind(){
   if (f) f.onsubmit = e => {
     e.preventDefault();
     if (ui.imgBusy) return;
-    const q = $("#f-q").value.trim(), a = $("#f-a").value.trim(), chap = $("#f-chap").value.trim() || "Sans chapitre";
+    const q = $("#f-q").value.trim(), a = $("#f-a").value.trim(), chap = $("#f-chap").value.trim() || "Sans chapitre", mat = $("#f-mat").value || DEFAULT_MAT;
     const { qImg = "", aImg = "" } = ui.editing;
     if (!q && !qImg){ ui.imgErr = "Ajoute une question ou une image pour le recto."; syncForm(); render(); return; }
     if (!a && !aImg){ ui.imgErr = "Ajoute une réponse ou une image pour le verso."; syncForm(); render(); return; }
-    if (ui.editing.id){ Object.assign(state.cards.find(c => c.id === ui.editing.id), { q, a, chap, qImg, aImg, t: Date.now() }); }
-    else state.cards.push({ id: uid(), chap, q, a, qImg, aImg, box: 0, ok: 0, ko: 0, t: Date.now() });
-    ui.editing = null; ui.imgErr = ""; save(); render();
+    if (ui.editing.id){ Object.assign(state.cards.find(c => c.id === ui.editing.id), { mat, q, a, chap, qImg, aImg, t: Date.now() }); }
+    else state.cards.push({ id: uid(), mat, chap, q, a, qImg, aImg, box: 0, ok: 0, ko: 0, t: Date.now() });
+    ui.lastMat = mat; ui.editing = null; ui.imgErr = ""; save(); render();
   };
 }
 
