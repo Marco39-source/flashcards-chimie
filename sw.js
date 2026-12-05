@@ -1,9 +1,9 @@
 // Garde l'appli dans le téléphone pour qu'elle s'ouvre sans réseau.
-const CACHE = "chimie-v7";
+const CACHE = "chimie-v8";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
@@ -20,7 +20,8 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
     // Réseau d'abord (pour recevoir les mises à jour), sinon la copie gardée.
-    e.respondWith(Promise.race([fetch(req), timeout(4000)]).then(res => put(req, res))
+    // no-cache : redemande toujours au serveur si le fichier a changé (GitHub laisse sinon 10 min d'ancienne version).
+    e.respondWith(Promise.race([fetch(req, { cache: "no-cache" }), timeout(4000)]).then(res => put(req, res))
       .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match("./index.html"))));
   } else if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
     e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => put(req, res))));
