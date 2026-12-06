@@ -621,8 +621,8 @@ function etats(k, reveal = false){
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 const Q_CE = "Comment s'appelle ce changement d'état physique ?";
-// espaces insécables : « L_sub > 0 », « S_i ≠ 0 », « physique ? » ou « 1 L » ne se coupent pas en fin de ligne
-const insec = t => t.replace(/ ([=<>≠≥≤]) /g, "\u00a0$1\u00a0").replace(/ ([?:;!])/g, "\u00a0$1").replace(/(\d) (?=[A-Za-z°])/g, "$1\u00a0");
+// espaces insécables : « L_sub > 0 », « S_i ≠ 0 », « Δ_{r}H ≅ Δ_{r}U », « physique ? », « 1 L » ou « ½ O2 » ne se coupent pas en fin de ligne
+const insec = t => t.replace(/ ([=<>≠≥≤≅]) /g, "\u00a0$1\u00a0").replace(/ ([?:;!])/g, "\u00a0$1").replace(/([\d½]) (?=[A-Za-z°])/g, "$1\u00a0");
 // numéro(s) du savoir exigible de chaque carte par défaut, retrouvé par « question|réponse » (voir savoirOf)
 const SAVOIR_DE = new Map();
 const HL = "hors liste";   // notion du cours qui n'est pas dans la liste des savoirs exigibles
@@ -912,8 +912,284 @@ const THERMO_S3_C2 = [
   ]) },
 ];
 
+// ---------- paquet « Thermodynamique › S3 › Chapitre 3 : grandeurs de réaction – définitions » ----------
+// Même modèle que les chapitres 1 et 2 : chaque savoir exigible a au moins une carte, dans l'ordre de la liste,
+// plus les exercices d'application du cours avec leur correction complète. HL : notion du cours absente de la liste.
+// Le lot range ses cartes dans Thermodynamique, partie S3, chapitre « Chapitre 3 ».
+// Écrire Δ_{r}X avec les accolades : Δ_rX mettrait « rX » entier en indice.
+const C3 = "Chapitre 3";
+// schémas du chapitre 3, même code couleur : recto, ce qui est demandé en orange avec « ? » ; verso, la réponse en bleu.
+// Leur texte s'écrit comme celui des cartes : *x* en italique, _x ou _{xy} en indice.
+const formuleSVG = (t, fs) => {
+  let out = "", bas = false;
+  for (const [, it, sub1, sub2, brut] of t.matchAll(/\*([^*]+)\*|_\{([^}]*)\}|_([A-Za-z0-9]+)|([^*_]+)/g)){
+    const sub = sub1 ?? sub2, s = (sub ?? it ?? brut).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/ /g, "\u00a0");
+    if (sub != null){ out += `<tspan${bas ? "" : ` dy="${fx(fs * .3)}"`} font-size="${fx(fs * .72)}">${s}</tspan>`; bas = true; }
+    else { const att = (bas ? ` dy="${fx(-fs * .3)}"` : "") + (it != null ? ` font-style="italic"` : ""); out += att ? `<tspan${att}>${s}</tspan>` : s; bas = false; }
+  }
+  return out;
+};
+const txtF = (x, y, t, o = {}) => texte(x, y, formuleSVG(t, o.fs || 13), o);
+// flèche de (x1, y1) vers (x2, y2), pointe au bout ; double : une pointe à chaque bout
+function fleche(x1, y1, x2, y2, col, double = false, w = 2.2){
+  const t = Math.atan2(y2 - y1, x2 - x1), c = Math.cos(t), s = Math.sin(t), a = double ? 6 : 0;
+  const pointe = (x, y, k) => `<path d="M${fx(x)} ${fx(y)}L${fx(x - k * (8 * c + 4 * s))} ${fx(y - k * (8 * s - 4 * c))}L${fx(x - k * (8 * c - 4 * s))} ${fx(y - k * (8 * s + 4 * c))}Z" fill="${col}"/>`;
+  return `<path d="M${fx(x1 + a * c)} ${fx(y1 + a * s)}L${fx(x2 - 6 * c)} ${fx(y2 - 6 * s)}" fill="none" stroke="${col}" stroke-width="${w}"/>` + pointe(x2, y2, 1) + (double ? pointe(x1, y1, -1) : "");
+}
+// axes d'un graphe : origine (x0, y0), axe horizontal jusqu'à x1, axe vertical jusqu'à y1, avec leurs pointes
+const reperes = (x0, y0, x1, y1) => `<path d="M${x0} ${y0}H${x1}M${x0} ${y0}V${y1}" fill="none" stroke="${INK}" stroke-width="1.6"/><path d="M${x1 + 8} ${y0}l-9-4.5v9zM${x0} ${y1 - 8}l-4.5 9h9z" fill="${INK}"/>`;
+// réponse encadrée en bleu (verso)
+const etiquette = (x, y, t, fs = 13) => { const w = largeur(t.replace(/[*_{}]/g, ""), fs, true) + 14; return `<rect x="${fx(x - w / 2)}" y="${y - 11}" width="${fx(w)}" height="22" rx="5" fill="${BLEU_SOFT}" stroke="${BLEU}" stroke-width="1.4"/>` + txtF(x, y, t, { fs, col: BLEU, gras: true }); };
+// exercice 2 : tableau de bilan de matière de 3 H2(g) + N2(g) = 2 NH3(g).
+// Recto : la ligne « état intermédiaire » en « ? » ; verso : les quantités de matière en fonction de ξ.
+const BILAN_NH3 = [["3 H_2(g)", "*n*_0(H_2)", "*n*_0(H_2) − 3ξ"], ["N_2(g)", "*n*_0(N_2)", "*n*_0(N_2) − ξ"], ["2 NH_3(g)", "*n*_0(NH_3)", "*n*_0(NH_3) + 2ξ"]];
+function bilanNH3(reveal = false){
+  const L = 80, C = 84, W = L + 3 * C, cx = i => L + C * i + C / 2;   // colonne des intitulés, puis une colonne par espèce
+  let s = `<path d="M1 30V7a6 6 0 0 1 6-6H${W - 7}a6 6 0 0 1 6 6V30Z" fill="${BLEU_SOFT}"/>`
+    + `<path d="M1 30H${W - 1}M1 62H${W - 1}M${L} 1V103M${L + C} 30V103M${L + 2 * C} 30V103" fill="none" stroke="#c9d0d8" stroke-width="1.2"/>`
+    + `<rect x="1" y="1" width="${W - 2}" height="102" rx="6" fill="none" stroke="#c9d0d8" stroke-width="1.2"/>`
+    + texte(L / 2, 16, "équation", { fs: 12, col: GRIS, gras: true }) + texte(L / 2, 46, "état initial", { fs: 12, col: GRIS })
+    + texte(L / 2, 75, "état", { fs: 12, col: GRIS }) + texte(L / 2, 90, "intermédiaire", { fs: 12, col: GRIS })
+    + texte(L + C, 16, "+", { fs: 14, gras: true }) + texte(L + 2 * C, 16, "=", { fs: 14, gras: true });
+  BILAN_NH3.forEach(([esp, init, inter], i) => {
+    s += txtF(cx(i), 16, esp, { gras: true }) + txtF(cx(i), 46, init)
+      + (reveal ? txtF(cx(i), 83, inter, { fs: 12, col: BLEU, gras: true }) : pastille(cx(i), 83));
+  });
+  return svgURL(W, 104, s);
+}
+// courbe G(ξ) à p et T constantes : Δ_{r}G = dG/dξ est la pente de la tangente.
+// Recto : trois tangentes en orange avec « ? » ; verso : le signe de Δ_{r}G sur chacune, en bleu.
+const G_PARAB = x => 132 - 98 / 9025 * (x - 190) ** 2;   // parabole de sommet (190, 132), passant par (95, 34) et (285, 34)
+function courbeGxi(reveal = false){
+  const col = reveal ? BLEU : ACC;
+  const tangente = x => { const y = G_PARAB(x), p = -2 * 98 / 9025 * (x - 190), n = Math.hypot(1, p), dx = 15 / n, dy = 15 * p / n; return fleche(x - dx, y - dy, x + dx, y + dy, col, true, 2.4); };
+  let s = reperes(28, 162, 316, 12) + `<path d="M95 34Q190 230 285 34" fill="none" stroke="${INK}" stroke-width="2.4"/>`
+    + tangente(125) + tangente(190) + tangente(255)
+    + txtF(14, 10, "*G*", { fs: 16, gras: true }) + txtF(332, 162, "ξ", { fs: 16, gras: true })
+    + txtF(190, 12, "*p* et *T* constantes", { col: GRIS });
+  [[84, 88, "<"], [190, 150, "="], [296, 88, ">"]].forEach(([x, y, op]) => {
+    s += reveal ? txtF(x, y, `Δ_{r}*G* ${op} 0`, { col: BLEU, gras: true }) : pastille(x, y);
+  });
+  return svgURL(340, 176, s);
+}
+// système idéal, p et T constantes : H est une fonction linéaire de ξ, droite de H_i (ξ = 0) à H_f (ξ_f).
+// focus "pente" : Δ_{r}H, pente constante de la droite ; focus "variation" : ΔH_{i→f} = ξ_f·Δ_{r}H.
+function droiteH(focus, reveal = false){
+  const col = reveal ? BLEU : ACC, vari = focus === "variation";
+  let s = reperes(40, 150, 306, 12)
+    + `<path d="M40 116H${vari ? 240 : 206}M206 116V150${vari ? "M40 38H240" : ""}" fill="none" stroke="${GRIS_CLAIR}" stroke-width="1.3" stroke-dasharray="4 3"/>`
+    + `<path d="M40 38L206 116" fill="none" stroke="${INK}" stroke-width="2.4"/>`
+    + txtF(26, 10, "*H*", { fs: 16, gras: true }) + txtF(324, 150, "ξ", { fs: 16, gras: true })
+    + txtF(32, 38, "*H*_i", { fs: 14, ancre: "end" }) + txtF(32, 116, "*H*_f", { fs: 14, ancre: "end" })
+    + txtF(40, 164, "0", { fs: 14 }) + txtF(206, 164, "ξ_f", { fs: 14 })
+    + txtF(190, 10, "*p* et *T* constantes, système idéal", { fs: 12, col: GRIS });
+  if (vari) s += fleche(232, 38, 232, 116, col)
+    + (reveal ? txtF(242, 77, "Δ*H*_{i→f} = ξ_f·Δ_{r}*H*", { col: BLEU, gras: true, ancre: "start" }) : pastille(232, 77));
+  else s += fleche(107.6, 69.8, 138.4, 84.2, col, true, 2.4) + `<path d="M148 64L135 74" fill="none" stroke="${GRIS_CLAIR}" stroke-width="1.3"/>`
+    + (reveal ? txtF(128, 52, "Δ_{r}*H*(ξ) = pente = constante", { col: BLEU, gras: true, ancre: "start" }) : pastille(158, 54));
+  return svgURL(340, 176, s);
+}
+// exercice 4 : état standard de référence d'un élément selon la température. Axe des températures (pas à l'échelle)
+// avec T_fus et T_vap ; recto, « ? » au-dessus de chaque température ; verso, l'état standard de référence en bleu.
+const REF_ETATS = {
+  Hg: { fus: "234,1 K", vap: "629,6 K", T: ["200 K", "300 K", "700 K"], etat: ["Hg(s)", "Hg(l)", "Hg(g)"] },
+  I: { fus: "386,5 K", vap: "457,0 K", T: ["298 K", "400 K", "600 K"], etat: ["I_2(s)", "I_2(l)", "I_2(g)"] },
+};
+function refEtat(el, reveal = false){
+  const d = REF_ETATS[el];
+  let s = `<path d="M120 26V84M220 26V84" fill="none" stroke="${GRIS_CLAIR}" stroke-width="1.3" stroke-dasharray="4 3"/>`
+    + `<path d="M12 70H314" stroke="${INK}" stroke-width="1.6"/><path d="M322 70l-9-4.5v9z" fill="${INK}"/>` + txtF(331, 70, "*T*", { fs: 15, gras: true })
+    + txtF(120, 14, `*T*_fus = ${d.fus}`, { fs: 12, col: GRIS }) + txtF(220, 14, `*T*_vap = ${d.vap}`, { fs: 12, col: GRIS });
+  [62, 170, 274].forEach((x, i) => {
+    s += `<circle cx="${x}" cy="70" r="3.5" fill="${INK}"/>` + txtF(x, 88, d.T[i]) + (reveal ? etiquette(x, 46, d.etat[i]) : pastille(x, 46));
+  });
+  return svgURL(340, 100, s);
+}
+const THERMO_S3_C3 = [
+  { version: 13, mat: "Thermodynamique", part: "S3", cartes: avecSavoirs(C3, [
+    // savoir 1 : avancement de réaction
+    [1, "Qu'est-ce que l'avancement de réaction ?", "Une grandeur qui mesure l'état d'avancement de la réaction."],
+    [1, "Comment note-t-on l'avancement de réaction ?", "ξ (prononcer « ksi »)."],
+    // savoir 2 : nombre stœchiométrique algébrique
+    [2, "Qu'est-ce qu'un nombre stœchiométrique ? Comment le note-t-on ?", "Le nombre qui figure devant le symbole d'une espèce chimique dans une équation de réaction.\nIl est noté ν (prononcer « nu »)."],
+    [2, "Qu'est-ce qu'un nombre stœchiométrique algébrique ? Notation pour une espèce chimique A_i ?", "Un nombre stœchiométrique affecté d'un signe.\nNotation : ν(A_i)."],
+    [2, "Signe du nombre stœchiométrique algébrique ν(A_i) selon que A_i est un réactif ou un produit ?", "ν(A_i) < 0 pour un réactif A_i\nν(A_i) > 0 pour un produit A_i"],
+    [2, "Exercice : nombres stœchiométriques algébriques des espèces chimiques de la réaction 3 H2(g) + N2(g) = 2 NH3(g) ?", "ν(H2) = −3 et ν(N2) = −1 : réactifs, donc négatifs.\nν(NH3) = +2 : produit, donc positif."],
+    // savoir 3 : expression et propriétés de l'avancement ξ
+    [3, "Expression de l'avancement de réaction ξ dans un état intermédiaire (espèces chimiques notées A_i) ?", "ξ = (n(A_i) − n_0(A_i))/ν(A_i)\nn(A_i) : quantité de matière de A_i dans un état intermédiaire\nn_0(A_i) : quantité de matière de A_i dans l'état initial\nν(A_i) : nombre stœchiométrique algébrique de A_i"],
+    [3, "Avancement de réaction ξ : grandeur intensive ou extensive ? Unité ?", "Une grandeur extensive, qui s'exprime en mol."],
+    [3, "Signe de l'avancement de réaction ξ selon le sens de la réaction ?", "ξ > 0 si la réaction se fait dans le sens direct.\nξ < 0 si elle se fait dans le sens opposé."],
+    [3, "Comment évolue l'avancement ξ au cours de la réaction ?", "ξ = 0 mol dans l'état initial, puis augmente en valeur absolue lorsque la réaction progresse, jusqu'à atteindre la valeur ξ_f."],
+    [3, "Que représente ξ_max ?", "La valeur maximale théorique atteinte par l'avancement ξ."],
+    [3, "Avancement final ξ_f d'une réaction totale ? d'une réaction limitée ?", "Réaction totale : ξ_f = ξ_max\nRéaction limitée : ξ_f = ξ_e < ξ_max"],
+    [3, "Valeur de ξ_max pour une réaction réalisée dans des proportions non stœchiométriques ?", "Elle est fixée par le réactif limitant R_L :\nξ_max = n_0(R_L)/|ν(R_L)|"],
+    [3, "Valeur de ξ_max pour une réaction réalisée dans des proportions stœchiométriques ?", "Elle est fixée par n'importe quel réactif R_i :\nξ_max = n_0(R_i)/|ν(R_i)|, ∀ R_i"],
+    // savoir 4 : quantité de matière dans un état intermédiaire
+    [4, "Quantité de matière n(A_i) d'une espèce chimique A_i dans un état intermédiaire, en fonction de l'avancement ξ ?", "n(A_i) = n_0(A_i) + ν(A_i)·ξ\nOn l'obtient à partir de :\nξ = (n(A_i) − n_0(A_i))/ν(A_i)"],
+    [4, "Exercice : quantités de matière dans un état intermédiaire, en fonction de l'avancement ξ, pour la réaction 3 H2(g) + N2(g) = 2 NH3(g) ?", "n(A_i) = n_0(A_i) + ν(A_i)·ξ, avec ν(H2) = −3, ν(N2) = −1 et ν(NH3) = +2 :\nn(H2) = n_0(H2) − 3ξ\nn(N2) = n_0(N2) − ξ\nn(NH3) = n_0(NH3) + 2ξ", bilanNH3(), bilanNH3(true)],
+    // à quoi servent les grandeurs de réaction (pas dans la liste)
+    [HL, "À quelles questions la détermination des grandeurs thermodynamiques caractéristiques d'une réaction permet-elle de répondre ?", "La réaction libère-t-elle ou absorbe-t-elle de la chaleur ?\nS'accompagne-t-elle d'une augmentation ou d'une diminution du désordre moléculaire ?\nEst-elle spontanée ou non dans le sens direct ?"],
+    // savoir 5 : définition d'une grandeur de réaction
+    [5, "Pour un système siège d'une réaction, de quelles variables une fonction thermodynamique X (U, H, S ou G) est-elle fonction ?", "Des variables p, T et ξ."],
+    [5, "Expression qui définit une grandeur de réaction Δ_{r}X ?", "Δ_{r}X = (∂X/∂ξ)_{p,T}\nLa dérivée partielle de X (U, H, S ou G) par rapport à ξ, à p et T constantes."],
+    // savoir 6 : noms des grandeurs de réaction
+    [6, "Comment se nomme Δ_{r}U ?", "L'énergie interne de réaction."],
+    [6, "Comment se nomme Δ_{r}H ?", "L'enthalpie de réaction."],
+    [6, "Comment se nomme Δ_{r}S ?", "L'entropie de réaction."],
+    [6, "Comment se nomme Δ_{r}G ?", "L'enthalpie libre de réaction."],
+    // savoir 7 : relation entre ΔX_{i→f} et Δ_{r}X
+    [7, "Transformation élémentaire isobare et isotherme : relation entre dX, Δ_{r}X et dξ ?", "dX = Δ_{r}X·dξ\n(car Δ_{r}X = dX/dξ)"],
+    [7, "Variation ΔX_{i→f} entre l'état initial et l'état final d'une transformation, en fonction de ξ et Δ_{r}X ?", "ΔX_{i→f} = ∫Δ_{r}X·dξ, de i à f\n(On intègre dX = Δ_{r}X·dξ de l'état initial à l'état final.)"],
+    [7, "Peut-on calculer ΔX_{i→f} = ∫Δ_{r}X·dξ sans connaître la fonction Δ_{r}X(ξ) ?", "Non, sauf cas particuliers : Δ_{r}X dépend de ξ, il faut connaître l'expression de la fonction Δ_{r}X(ξ) pour calculer l'intégrale."],
+    // savoir 8 : propriétés de Δ_{r}X
+    [8, "Quel lien entre une grandeur de réaction Δ_{r}X et l'équation de la réaction ?", "Ils sont indissociables : si l'équation de réaction est multipliée par un facteur α, la valeur de Δ_{r}X est multipliée par α."],
+    [8, "Exemple du cours : la réaction (1) H2(g) + ½ O2(g) = H2O(l) a pour grandeur de réaction Δ_{r}X_1. Que valent :\nΔ_{r}X_2 pour (2) 2 H2(g) + O2(g) = 2 H2O(l) ?\nΔ_{r}X_3 pour (3) H2O(l) = H2(g) + ½ O2(g) ?", "(2) = 2 × (1), donc Δ_{r}X_2 = 2·Δ_{r}X_1\n(3) = −1 × (1), donc Δ_{r}X_3 = −Δ_{r}X_1"],
+    [8, "Unité d'une grandeur de réaction Δ_{r}X ?", "L'unité de X par mole d'avancement de réaction."],
+    [8, "Unités de Δ_{r}U, Δ_{r}H, Δ_{r}S et Δ_{r}G ?", "Δ_{r}U, Δ_{r}H et Δ_{r}G : J·mol^-1\nΔ_{r}S : J·K^-1·mol^-1"],
+    [8, "Comment s'appelle l'opérateur mathématique Δ_{r} ? À quoi renvoie la lettre r ?", "L'opérateur de réaction. La lettre r renvoie au mot « réaction ».\nLes lettres Δ et r sont indissociables."],
+    [8, "En quoi consiste l'opérateur de réaction Δ_{r} ?", "Il consiste à dériver la fonction X par rapport à ξ, avec p et T constantes."],
+    [8, "Δ_{r}X et ΔX : quelle différence ?", "Δ_{r}X : grandeur de réaction, dérivée de X par rapport à ξ à p et T constantes.\nΔX : variation de la fonction X pour une transformation finie entre deux états du système siège de la réaction.\nIl ne faut pas les confondre."],
+    [8, "Une grandeur de réaction Δ_{r}X est-elle intensive ou extensive ? Pourquoi ?", "Intensive : elle est caractéristique de la réaction et indépendante des quantités de matière mises en jeu dans la transformation physicochimique."],
+    [8, "Δ_{r}X est une grandeur instantanée : qu'est-ce que cela signifie ?", "Elle varie généralement en fonction de ξ, donc en fonction de l'état d'avancement de la réaction."],
+    // savoir 9 : Δ_{r}X à p et T constantes ; X fonction linéaire de ξ ou non
+    [9, "Expression de la grandeur de réaction Δ_{r}X pour une transformation isobare et isotherme ?", "Δ_{r}X = dX/dξ"],
+    [9, "À p et T constantes, S est-elle une fonction linéaire de ξ ? Conséquence ?", "Non : Δ_{r}S dépend de ξ. Pour calculer ΔS_{i→f} = ∫Δ_{r}S·dξ (de i à f), il faut connaître l'expression de la fonction Δ_{r}S(ξ)."],
+    [9, "À p et T constantes, G est-elle une fonction linéaire de ξ ? Conséquence ?", "Non : Δ_{r}G dépend de ξ. Pour calculer ΔG_{i→f} = ∫Δ_{r}G·dξ (de i à f), il faut connaître l'expression de la fonction Δ_{r}G(ξ)."],
+    [9, "Que représente Δ_{r}G = dG/dξ sur la courbe G(ξ), à p et T constantes ?", "La pente de la tangente à la courbe G(ξ)."],
+    [9, "Courbe G(ξ) à p et T constantes : signe de Δ_{r}G aux trois points marqués ?", "Là où G diminue : Δ_{r}G < 0\nAu minimum de G : Δ_{r}G = 0\nLà où G augmente : Δ_{r}G > 0\n(Δ_{r}G = dG/dξ = pente de la tangente.)", courbeGxi(), courbeGxi(true)],
+    [HL, "Qu'est-ce qu'un système idéal ?", "Un système dans lequel les espèces chimiques mélangées se comportent comme si elles étaient pures."],
+    [9, "À p et T constantes, H est-elle une fonction linéaire de ξ ?", "Oui, pour un système idéal : Δ_{r}H(ξ) = pente = constante, ∀ ξ.", "", droiteH("pente", true)],
+    [9, "À p et T constantes, U est-elle une fonction linéaire de ξ ?", "Oui, pour un système idéal : Δ_{r}U est une constante."],
+    // savoirs 10 et 11 : ΔH_{i→f} et ΔU_{i→f} pour un système idéal
+    [10, "Transformation isobare et isotherme au sein d'un système idéal : ΔH_{i→f} en fonction de ξ_f et Δ_{r}H ?", "ΔH_{i→f} = ξ_f·Δ_{r}H\nΔ_{r}H est une constante :\nΔH_{i→f} = ∫Δ_{r}H·dξ\n= Δ_{r}H·(ξ_f − ξ_i)\n= Δ_{r}H·(ξ_f − 0)", droiteH("variation"), droiteH("variation", true)],
+    [[3, 10], "Exercice : calcule ΔH_{i→f} et commente son signe.\nΔ_{r}H = −100 kJ·mol^-1\nSystème idéal, réactif limitant R_L : n_0(R_L) = 2,0 mol ; nombre stœchiométrique non algébrique de R_L : 2", "ξ_f = ξ_max = n_0(R_L)/|ν(R_L)| et ΔH_{i→f} = ξ_f·Δ_{r}H\ndonc ΔH_{i→f} = n_0(R_L)/|ν(R_L)|·Δ_{r}H\nA.N. : ΔH_{i→f} = 2,0/|−2| × (−100) = −100 kJ\nΔH_{i→f} < 0 : transformation exothermique."],
+    [11, "Transformation isobare et isotherme au sein d'un système idéal : ΔU_{i→f} en fonction de ξ_f et Δ_{r}U ?", "ΔU_{i→f} = ξ_f·Δ_{r}U\n(Δ_{r}U est une constante.)"],
+    // savoir 12 : Δ_{r}G, Δ_{r}H et Δ_{r}S
+    [12, "Relation entre Δ_{r}G, Δ_{r}H et Δ_{r}S ?", "Δ_{r}G = Δ_{r}H − T·Δ_{r}S"],
+    [12, "Comment démontre-t-on Δ_{r}G = Δ_{r}H − T·Δ_{r}S ?", "G = H − TS, donc :\n(∂G/∂ξ)_{p,T} = (∂H/∂ξ)_{p,T}\n− (∂(TS)/∂ξ)_{p,T}\nOr la température n'est pas fonction de ξ :\n(∂(TS)/∂ξ)_{p,T} = T·(∂S/∂ξ)_{p,T}\nDonc Δ_{r}G = Δ_{r}H − T·Δ_{r}S"],
+    // savoir 13 : Δ_{r}H et Δ_{r}U
+    [13, "Relation entre Δ_{r}H et Δ_{r}U ?", "Δ_{r}H ≅ Δ_{r}U + RT·Σ_{i,gaz} ν_i\nΣ_{i,gaz} ν_i : somme des nombres stœchiométriques algébriques des espèces chimiques A_i de la réaction à l'état gazeux"],
+    [13, "Relation entre Δ_{r}H et Δ_{r}U : comment démarre la démonstration, à partir de H = U + pV ?", "Δ_{r}H = Δ_{r}U + (∂(pV)/∂ξ)_{p,T}\nV = V_cd + V_g (volumes des espèces chimiques en phase condensée et en phase gazeuse). En négligeant V_cd devant V_g :\nΔ_{r}H ≅ Δ_{r}U + (∂(pV_g)/∂ξ)_{p,T}"],
+    [13, "Relation entre Δ_{r}H et Δ_{r}U : comment exprime-t-on ensuite le terme\n(∂(pV_g)/∂ξ)_{p,T} ?", "Espèces gazeuses (modèle du gaz parfait) : pV_i = n_{i}RT, donc pV_g = RT·Σ_{i,gaz} n_i\nn_i = n_{i,0} + ν_i·ξ ne dépend que de ξ : dn_i/dξ = ν_i\nDonc (∂(pV_g)/∂ξ)_{p,T} = RT·Σ_{i,gaz} ν_i"],
+    // pourquoi un état standard (pas dans la liste)
+    [HL, "Pourquoi faut-il définir un état de référence pour les espèces chimiques ? Comment l'appelle-t-on ?", "Pour établir des tables de données thermodynamiques pour des espèces chimiques.\nCet état est appelé état standard (parfois hypothétique)."],
+    [HL, "Faut-il écrire « des états standards » ou « des états standard » ?", "« Des états standard » : le mot standard, d'origine anglaise et signifiant référence, est invariable."],
+    // savoir 14 : états standard
+    [14, "De quoi dépend la définition de l'état standard d'une espèce chimique ?", "De l'état physique de l'espèce chimique et, dans le cas des solutions, de sa nature : solvant ou soluté."],
+    [14, "État standard, à une température T, d'une espèce gazeuse, pure ou en mélange ?", "L'état de cette espèce pure à l'état gazeux, sous la pression standard p°, à la température T, et se comportant comme un gaz parfait."],
+    [14, "Comment note-t-on la pression standard ? Que vaut-elle ?", "p°, qui vaut 1 bar.\nLe ° se prononce « standard » et non « zéro »."],
+    [14, "État standard, à une température T, d'une espèce solide ou liquide, pure ou en mélange ?", "L'état de cette espèce pure dans l'état physique considéré, sous la pression standard, à la température T."],
+    [14, "État standard, à une température T, d'une espèce solvant d'une solution ?", "L'état de cette espèce pure, sous la pression standard, à la température T."],
+    [14, "État standard, à une température T, d'une espèce soluté d'une solution ?", "L'état de cette espèce à la concentration standard c°, sous la pression standard, à la température T, et se comportant comme si elle était dans une solution infiniment diluée.\nc° = 1 mol·L^-1"],
+    [14, "Comment note-t-on la concentration standard ? Que vaut-elle ?", "c°, qui vaut 1 mol·L^-1."],
+    // savoirs 15, 16 et 17 : grandeur standard de réaction
+    [15, "Qu'est-ce qu'une grandeur standard de réaction ?", "Une grandeur de réaction associée à une réaction réalisée dans les conditions standard, à une température T."],
+    [16, "Qu'est-ce qu'une réaction réalisée dans les conditions standard ?", "Une réaction fictive où les réactifs, dans leur état standard à la température T, réagissent pour former les produits dans leur état standard à la température T."],
+    [17, "Comment note-t-on une grandeur standard de réaction ?", "Δ_{r}X°"],
+    // savoir 18 : noms et unités des grandeurs standard de réaction
+    [18, "Comment se nomme Δ_{r}U° ?", "L'énergie interne standard de réaction."],
+    [18, "Comment se nomme Δ_{r}H° ?", "L'enthalpie standard de réaction."],
+    [18, "Comment se nomme Δ_{r}S° ?", "L'entropie standard de réaction."],
+    [18, "Comment se nomme Δ_{r}G° ?", "L'enthalpie libre standard de réaction."],
+    [18, "Unités de Δ_{r}U°, Δ_{r}H°, Δ_{r}S° et Δ_{r}G° ?", "Les mêmes que celles des grandeurs de réaction Δ_{r}X :\nΔ_{r}U°, Δ_{r}H° et Δ_{r}G° : J·mol^-1\nΔ_{r}S° : J·K^-1·mol^-1"],
+    // savoirs 19 et 20 : signification de Δ_{r}X°
+    [19, "Que représente Δ_{r}X° en termes de variation de la fonction X ?", "La variation de X entre :\nun état initial constitué des réactifs dans leur état standard, avec des quantités de matière égales à leurs nombres stœchiométriques ;\nun état final constitué des produits, avec des quantités de matière égales à leurs nombres stœchiométriques."],
+    [20, "Valeur de Δ_{r}X° si le « côté réactif » de l'équation de réaction est identique au « côté produit » ? Pourquoi ?", "Δ_{r}X° = 0 J·mol^-1\n(ou 0 J·K^-1·mol^-1)\ncar l'état initial est identique à l'état final."],
+    // savoir 21 : variables dont dépend Δ_{r}X°
+    [21, "De quelle variable dépend une grandeur standard de réaction Δ_{r}X° ? Comment la mentionne-t-on ?", "Uniquement de la température T, mentionnée sous la forme :\nΔ_{r}X°(T)"],
+    [21, "Δ_{r}X° dépend-elle de la pression ? Pourquoi ?", "Non : la pression est fixée à 1 bar."],
+    [21, "Δ_{r}X° dépend-elle de l'avancement ξ ? Pourquoi ?", "Non : les espèces chimiques sont dans leur état standard."],
+    // savoir 22 : ΔX°_{i→f}
+    [22, "Variation ΔX°_{i→f} de la fonction X dans l'état standard, entre un état initial et un état final, en fonction de ξ_f et Δ_{r}X° ?", "ΔX°_{i→f} = ξ_f·Δ_{r}X°\nΔ_{r}X° ne dépend pas de ξ :\nΔX°_{i→f} = ∫Δ_{r}X°·dξ\n= Δ_{r}X°·(ξ_f − 0)"],
+    [22, "Pour quelles fonctions X a-t-on ΔX°_{i→f} = ξ_f·Δ_{r}X° ? et ΔX_{i→f} = ξ_f·Δ_{r}X ?", "ΔX°_{i→f} = ξ_f·Δ_{r}X° : vérifiée pour H, U, G et S.\nΔX_{i→f} = ξ_f·Δ_{r}X : vérifiée seulement pour H et U, avec un système idéal."],
+    // savoirs 23 et 24 : relations entre grandeurs standard de réaction
+    [23, "Relation entre Δ_{r}G°, Δ_{r}H° et Δ_{r}S° à la température T ? En particulier à 298 K ?", "Δ_{r}G°(T) = Δ_{r}H°(T) − T·Δ_{r}S°(T)\nEn particulier à 298 K :\nΔ_{r}G°(298 K) = Δ_{r}H°(298 K)\n− 298·Δ_{r}S°(298 K)"],
+    [24, "Relation entre Δ_{r}H° et Δ_{r}U° ?", "Δ_{r}H° ≅ Δ_{r}U° + RT·Σ_{i,gaz} ν_i\nΣ_{i,gaz} ν_i : somme des nombres stœchiométriques algébriques des espèces chimiques A_i de la réaction à l'état gazeux"],
+    // savoir 25 : signe des grandeurs standard de réaction
+    [25, "Que signifie Δ_{r}H°(T) < 0 ?", "La réaction est exothermique dans les conditions standard à la température T."],
+    [25, "Que signifie Δ_{r}H°(T) > 0 ?", "La réaction est endothermique dans les conditions standard à la température T."],
+    [25, "Que signifie Δ_{r}H°(T) = 0 ?", "La réaction est athermique dans les conditions standard à la température T."],
+    [25, "Que signifie Δ_{r}S°(T) < 0 ?", "La réaction s'accompagne d'une diminution du désordre moléculaire dans les conditions standard à la température T."],
+    [25, "Que signifie Δ_{r}S°(T) > 0 ?", "La réaction s'accompagne d'une augmentation du désordre moléculaire dans les conditions standard à la température T."],
+    [25, "Que signifie Δ_{r}S°(T) = 0 ?", "La réaction ne s'accompagne pas d'une variation du désordre moléculaire dans les conditions standard à la température T."],
+    [25, "Que signifie Δ_{r}G°(T) < 0 ?", "La réaction est spontanée dans le sens direct dans les conditions standard à la température T."],
+    [25, "Que signifie Δ_{r}G°(T) > 0 ?", "La réaction est non spontanée dans le sens direct dans les conditions standard à la température T."],
+    [25, "Que signifie Δ_{r}G°(T) = 0 ?", "La réaction est dans un état d'équilibre dans les conditions standard à la température T."],
+    [25, "Commentaire du signe d'une grandeur standard de réaction : quelles mentions doivent toujours y figurer ?", "L'expression « dans les conditions standard » et la valeur de la température."],
+    // savoir 26 : enthalpie standard de changement d'état physique
+    [26, "Qu'est-ce que l'enthalpie standard de changement d'état physique d'une espèce chimique A ?", "L'enthalpie standard de réaction de la réaction décrivant le changement d'état physique de A sous 1 bar."],
+    [26, "Notation de l'enthalpie standard de changement d'état physique de A, à la température T_ce du changement d'état physique ?", "Δ_{ce}H°(A, T_ce)"],
+    [26, "Exemple du cours : que désigne Δ_{vap}H°(H2O, 373 K) ? À quelle réaction est-elle associée ?", "L'enthalpie standard de vaporisation de H2O à 373 K sous 1 bar, associée à la réaction H2O(l) = H2O(g)."],
+    // savoir 27 : entropie standard de changement d'état physique
+    [27, "Qu'est-ce que l'entropie standard de changement d'état physique d'une espèce chimique A ?", "L'entropie standard de réaction de la réaction décrivant le changement d'état physique de A sous 1 bar."],
+    [27, "Notation de l'entropie standard de changement d'état physique de A, à la température T_ce du changement d'état physique ?", "Δ_{ce}S°(A, T_ce)"],
+    [27, "Expression de Δ_{ce}S°(A, T_ce) en fonction de l'enthalpie standard de changement d'état physique de A et de T_ce ?", "Δ_{ce}S°(A, T_ce) = Δ_{ce}H°(A, T_ce)/T_ce"],
+    // savoir 28 : enthalpie libre standard de changement d'état physique
+    [28, "Qu'est-ce que l'enthalpie libre standard de changement d'état physique d'une espèce chimique A ?", "L'enthalpie libre standard de réaction de la réaction décrivant le changement d'état physique de A sous 1 bar."],
+    [28, "Notation de l'enthalpie libre standard de changement d'état physique de A, à la température T_ce du changement d'état physique ?", "Δ_{ce}G°(A, T_ce)"],
+    [28, "Valeur de Δ_{ce}G°(A, T_ce) ? Pourquoi ?", "Δ_{ce}G°(A, T_ce) = 0 kJ·mol^-1\ncar :\nΔ_{ce}G°(A, T_ce) = Δ_{ce}H°(A, T_ce)\n− T_ce·Δ_{ce}S°(A, T_ce)\navec :\nΔ_{ce}S°(A, T_ce) = Δ_{ce}H°(A, T_ce)/T_ce"],
+    [28, "Δ_{ce}G°(A, T) est-elle nulle à une température T ≠ T_ce ?", "Non : à T ≠ T_ce,\nΔ_{ce}G°(A, T) ≠ 0 kJ·mol^-1"],
+    // savoir 29 : état standard de référence d'un élément
+    [29, "À quoi sert l'état standard de référence d'un élément ?", "C'est un état particulier de l'élément, utilisé comme référence pour :\ndéfinir la notion de réaction de formation ;\nattribuer une valeur absolue aux enthalpies des espèces chimiques."],
+    [29, "Qu'est-ce que l'état standard de référence d'un élément à une température T ?", "L'état d'agrégation thermodynamiquement le plus stable d'un corps simple de cet élément, à la température T considérée, sous la pression standard."],
+    [29, "Qu'est-ce qu'un état d'agrégation ? Exemple ?", "Un état physique qui, pour l'état solide, inclut la structure cristalline.\nEx : l'élément C existe sous deux états d'agrégation différents, C solide graphite et C solide diamant."],
+    [29, "L'état standard de référence d'un élément est-il le même à toute température ?", "Non : il change de nature à chaque température de changement d'état du corps simple.\nSauf pour C, O, H, N, F et Cl : par convention, leur état standard de référence est identique à toute température."],
+    [29, "État standard de référence des éléments O, H, N, F et Cl, à toute température ?", "Le gaz diatomique : O2(g), H2(g), N2(g), F2(g) et Cl2(g)."],
+    [29, "État standard de référence de l'élément C, à toute température ?", "Le carbone solide dans l'état cristallin graphite, noté C(gr)."],
+    [29, "Exercice : états standard de référence de l'élément Hg à 200 K, 300 K et 700 K ? (T_fus(Hg) = 234,1 K ; T_vap(Hg) = 629,6 K)", "Hg(s) à 200 K (200 K < T_fus)\nHg(l) à 300 K (T_fus < 300 K < T_vap)\nHg(g) à 700 K (700 K > T_vap)", refEtat("Hg"), refEtat("Hg", true)],
+    [29, "Exercice : états standard de référence de l'élément I à 298 K, 400 K et 600 K ? (T_fus(I2) = 386,5 K ; T_vap(I2) = 457,0 K ; le corps simple le plus stable est le corps diatomique)", "I2(s) à 298 K (298 K < T_fus)\nI2(l) à 400 K (T_fus < 400 K < T_vap)\nI2(g) à 600 K (600 K > T_vap)", refEtat("I"), refEtat("I", true)],
+    // savoir 30 : réaction de formation d'une espèce chimique
+    [30, "Qu'est-ce que la réaction de formation d'une espèce chimique à la température T ?", "Une réaction fictive où l'espèce est formée avec un nombre stœchiométrique égal à 1, à partir de ses éléments constitutifs pris dans leur état standard de référence à la température T."],
+    [30, "Réaction de formation : comment ajuste-t-on les nombres stœchiométriques des réactifs ?", "De manière à ce que celui de l'espèce formée soit égal à 1."],
+    [30, "Réactifs de la réaction de formation à 298 K d'une espèce chimique qui contient les éléments C, H et O ?", "C(gr), H2(g) et O2(g)."],
+    [30, "Exercice : réaction de formation à 298 K de H2O(l) ?", "H2(g) + ½ O2(g) = H2O(l)"],
+    [30, "Exercice : réaction de formation à 298 K de CH4(g) ?", "C(gr) + 2 H2(g) = CH4(g)"],
+    [30, "Exercice : réaction de formation à 298 K de CH3OH(l) ?", "C(gr) + 2 H2(g) + ½ O2(g) = CH3OH(l)"],
+    [30, "Exercice : réactions de formation à 298 K de I2(s) et de I2(g) ?", "I2(s) = I2(s) ; I2(s) = I2(g)\n(À 298 K, l'état standard de référence de l'élément I est I2(s).)"],
+    [30, "Exercice : réactions de formation à 298 K de C(gr) et de C(diamant) ?", "C(gr) = C(gr) ; C(gr) = C(diamant)\n(L'état standard de référence de l'élément C est C(gr).)"],
+    [30, "Exercice : réaction de formation à 298 K de H2(g) ?", "H2(g) = H2(g)\n(H2(g) est l'état standard de référence de l'élément H.)"],
+    // savoirs 31 et 32 : enthalpie standard de formation
+    [31, "Qu'est-ce que l'enthalpie standard de formation d'une espèce chimique A ?", "L'enthalpie standard de réaction de la réaction de formation de l'espèce A réalisée dans les conditions standard."],
+    [31, "Notation de l'enthalpie standard de formation d'une espèce chimique A ? À quoi fait référence l'indice ?", "Δ_{f}H°(A). Le « f » fait référence au mot formation."],
+    [31, "Unité de Δ_{f}H°(A), l'enthalpie standard de formation ?", "kJ·mol^-1"],
+    [31, "Δ_{f}H°(A), l'enthalpie standard de formation : à quelle température est-elle tabulée ?", "À 298 K, dans les tables de données thermodynamiques."],
+    [32, "Valeur de l'enthalpie standard de formation d'une espèce chimique qui correspond à l'état standard de référence d'un élément ? Pourquoi ?", "0 kJ·mol^-1, à toute température : dans ce cas, le « côté réactif » de l'équation de la réaction de formation est identique au « côté produit »."],
+    [32, "Exemples du cours : pourquoi les enthalpies standard de formation de H2(g) et de O2(g) sont-elles nulles à 298 K ?", "Δ_{f}H°(H2(g), 298 K) = 0 kJ·mol^-1\nΔ_{f}H°(O2(g), 298 K) = 0 kJ·mol^-1\ncar, à toute température, la réaction de formation de H2(g) est H2(g) = H2(g), et celle de O2(g) est O2(g) = O2(g)."],
+    // savoirs 33 et 34 : enthalpie libre standard de formation
+    [33, "Qu'est-ce que l'enthalpie libre standard de formation d'une espèce chimique A ?", "L'enthalpie libre standard de réaction de la réaction de formation de l'espèce A réalisée dans les conditions standard."],
+    [33, "Notation de l'enthalpie libre standard de formation d'une espèce chimique A ? À quoi fait référence l'indice ?", "Δ_{f}G°(A). Le « f » fait référence au mot formation."],
+    [33, "Unité de Δ_{f}G°(A), l'enthalpie libre standard de formation ?", "kJ·mol^-1"],
+    [33, "Δ_{f}G°(A), l'enthalpie libre standard de formation : à quelle température est-elle tabulée ?", "À 298 K, dans les tables de données thermodynamiques."],
+    [34, "Valeur de l'enthalpie libre standard de formation d'une espèce chimique qui correspond à l'état standard de référence d'un élément ? Pourquoi ?", "0 kJ·mol^-1, à toute température : dans ce cas, le « côté réactif » de l'équation de la réaction de formation est identique au « côté produit »."],
+    [34, "Exemples du cours : pourquoi les enthalpies libres standard de formation de F2(g) et de C(gr) sont-elles nulles à 298 K ?", "Δ_{f}G°(F2(g), 298 K) = 0 kJ·mol^-1\nΔ_{f}G°(C(gr), 298 K) = 0 kJ·mol^-1\ncar, à toute température, la réaction de formation de F2(g) est F2(g) = F2(g), et celle de C(gr) est C(gr) = C(gr)."],
+    // savoir 35 : réaction de combustion d'une espèce chimique
+    [35, "Réaction de combustion d'une espèce chimique A contenant les éléments C, H, O et N : réactifs et produits ?", "La réaction entre A et O2(g), produisant les espèces chimiques CO2(g), H2O(l) et N2(g)."],
+    [35, "Réaction de combustion d'une espèce chimique A : nombre stœchiométrique de A ? Comment ajuste-t-on les autres ?", "Celui de A est égal à 1.\nCeux de O2(g) et des produits sont ajustés de manière à ce que celui de A soit égal à 1."],
+    [35, "Réaction de combustion d'une espèce chimique A : quand forme-t-on CO2(g) ? H2O(l) ? N2(g) ?", "CO2(g) seulement si A contient l'élément C.\nH2O(l) seulement si A contient l'élément H.\nN2(g) seulement si A contient l'élément N."],
+    [35, "Exemple du cours : réaction de combustion de C2H6(g) ?", "C2H6(g) + 7/2 O2(g) = 2 CO2(g) + 3 H2O(l)"],
+    [35, "Exercice : réaction de combustion à 298 K de CH4(g) ?", "CH4(g) + 2 O2(g) = CO2(g) + 2 H2O(l)"],
+    [35, "Exercice : réaction de combustion à 298 K de CH3OH(l) ?", "CH3OH(l) + 3/2 O2(g) = CO2(g) + 2 H2O(l)"],
+    [35, "Exercice : réaction de combustion à 298 K de H2(g) ?", "H2(g) + ½ O2(g) = H2O(l)"],
+    // savoir 36 : enthalpie standard de combustion
+    [36, "Qu'est-ce que l'enthalpie standard de combustion d'une espèce chimique A ?", "L'enthalpie standard de réaction de la réaction de combustion de l'espèce chimique A réalisée dans les conditions standard."],
+    [36, "Notation de l'enthalpie standard de combustion d'une espèce chimique A ? À quoi fait référence l'indice ?", "Δ_{c}H°(A). Le « c » fait référence au mot combustion.\nEx : Δ_{c}H°(CH4(g), 298 K) est l'enthalpie standard de combustion de CH4(g) à 298 K."],
+    [36, "Signe de Δ_{c}H°(A), l'enthalpie standard de combustion ? Pourquoi ?", "Négatif : la combustion d'une espèce chimique s'accompagne d'une libération de chaleur. La réaction associée est donc exothermique dans les conditions standard."],
+    [36, "Unité de Δ_{c}H°(A), l'enthalpie standard de combustion ?", "kJ·mol^-1"],
+    [36, "Δ_{c}H°(A), l'enthalpie standard de combustion : à quelle température est-elle tabulée ?", "À 298 K, dans les tables de données thermodynamiques."],
+    // savoir 37 : enthalpie standard de formation d'une liaison chimique
+    [37, "Qu'est-ce que la réaction de formation d'une liaison chimique A─B ? Son équation ?", "La réaction fictive formant la liaison chimique en phase gazeuse, à partir des atomes A et B à l'état gazeux :\nA(g) + B(g) = A─B(g)"],
+    [37, "Qu'est-ce que l'enthalpie standard de formation d'une liaison A─B ?", "L'enthalpie standard de réaction de la réaction de formation de la liaison A─B réalisée dans les conditions standard."],
+    [37, "Notation de l'enthalpie standard de formation d'une liaison A─B ? À quoi fait référence l'indice ?", "Δ_{ℓ}H°(A─B). Le ℓ fait référence au mot liaison.\nÀ ne pas confondre avec l'enthalpie standard de formation d'une espèce chimique."],
+    [37, "Exemple du cours : que désigne Δ_{ℓ}H°(C=O) ? À quelle réaction est-elle associée ?", "L'enthalpie standard de formation de la liaison C=O, associée à la réaction C(g) + O(g) = C=O(g)."],
+    [37, "Signe de Δ_{ℓ}H°(A─B), l'enthalpie standard de formation d'une liaison ? Pourquoi ?", "Négatif : la formation d'une liaison chimique s'accompagne d'une libération de chaleur. La réaction associée est donc exothermique dans les conditions standard."],
+    [37, "Unité de Δ_{ℓ}H°(A─B), l'enthalpie standard de formation d'une liaison ?", "kJ·mol^-1"],
+    [37, "Δ_{ℓ}H°(A─B), l'enthalpie standard de formation d'une liaison : à quelle température est-elle tabulée ?", "À 298 K, dans les tables de données thermodynamiques."],
+    [37, "Δ_{ℓ}H°(A─B) : pourquoi sa valeur tabulée est-elle une moyenne ?", "La valeur de Δ_{ℓ}H°(A─B) varie avec l'environnement chimique de la liaison chimique."],
+  ]) },
+];
+
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
-const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2];
+const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3];
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
 // depuis la version 5 : on ne garde que les fonctions chimiques.
@@ -931,7 +1207,7 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 12;
+const DECK_VERSION = 13;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 // matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre,
