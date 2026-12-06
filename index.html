@@ -1188,8 +1188,135 @@ const THERMO_S3_C3 = [
   ]) },
 ];
 
+// ---------- paquet « Thermodynamique › S3 › Chapitre 4 : grandeurs de réaction – calculs » ----------
+// Même modèle que les chapitres 1 à 3 : chaque savoir exigible a au moins une carte, dans l'ordre de la liste,
+// plus l'exercice d'application du cours avec sa correction complète. HL : notion du cours absente de la liste.
+// Le lot range ses cartes dans Thermodynamique, partie S3, chapitre « Chapitre 4 ».
+// Intégrales écrites comme au chapitre 2 : « ∫ C_p°(A_i)·dT, de T1 à T2 » ; une intégrale par ligne quand il y en a plusieurs.
+// Les formules longues sont coupées par des \n pour tenir sur la largeur d'un iPhone, et « [T1 ; T2] » (espace insécable)
+// garde l'intervalle sur une seule ligne.
+const C4 = "Chapitre 4";
+// schémas du chapitre 4, même code couleur : recto, ce qui est demandé en orange avec « ? » ; verso, la réponse en bleu.
+// boîte d'une espèce chimique ou d'un état, centrée en (x, y), de largeur w ; son texte s'écrit comme pour txtF
+const boite = (x, y, w, t, { col = INK, fond = "#ffffff", gras = false } = {}) => `<rect x="${fx(x - w / 2)}" y="${y - 13}" width="${w}" height="26" rx="5" fill="${fond}" stroke="${col}" stroke-width="1.4"/>` + txtF(x, y, t, { col, gras });
+// cycle des enthalpies standard de formation de liaison : (1) rompt les liaisons des réactifs (atomes à l'état gazeux),
+// (2) forme celles des produits, et (R) = (1) + (2). Chaque cas donne [texte, largeur de la boîte] des réactifs, des atomes et des produits.
+// focus "atomes" : l'état intermédiaire est demandé (recto « ? », verso en bleu) ; focus "bilan" : Δ_{r}H°_R = Δ_{r}H°_1 + Δ_{r}H°_2 en bleu.
+const LIAISONS = {
+  methode: [["réactifs (g)", 104], ["atomes constitutifs (g)", 156], ["produits (g)", 104]],
+  eau: [["2 H_2(g) + O_2(g)", 124], ["4 H(g) + 2 O(g)", 120], ["2 H_{2}O(g)", 90]],
+};
+function cycleLiaisons(cas, focus, reveal = false){
+  const [[tR, wR], [tA, wA], [tP, wP]] = LIAISONS[cas], demande = focus === "atomes", gris = { fs: 12, col: GRIS };
+  let s = boite(72, 148, wR, tR) + boite(268, 148, wP, tP)
+    + (demande && !reveal ? `<rect x="${fx(170 - wA / 2)}" y="9" width="${wA}" height="26" rx="5" fill="#ffffff" stroke="${ACC}" stroke-width="1.4" stroke-dasharray="4 3"/>` + pastille(170, 22)
+      : boite(170, 22, wA, tA, demande ? { col: BLEU, fond: BLEU_SOFT, gras: true } : {}))
+    + fleche(80, 133, 126, 37, INK) + fleche(214, 37, 260, 133, INK) + fleche(76 + wR / 2, 148, 264 - wP / 2, 148, INK)
+    + txtF(42, 72, "(1) rupture", gris) + txtF(42, 88, "des liaisons", gris)
+    + txtF(298, 72, "(2) formation", gris) + txtF(298, 88, "des liaisons", gris) + txtF(170, 136, "(R)", gris);
+  if (focus === "bilan") s += txtF(110, 94, "Δ_{r}*H*°_1", { ancre: "start" }) + txtF(230, 94, "Δ_{r}*H*°_2", { ancre: "end" }) + txtF(170, 163, "Δ_{r}*H*°_R")
+    + txtF(170, 114, "Δ_{r}*H*°_R = Δ_{r}*H*°_1 + Δ_{r}*H*°_2", { col: BLEU, gras: true });
+  return svgURL(340, 176, s);
+}
+// relation de Kirchhoff, exemple a A(g) + b B(s) = c C(g) + d D(g) : la réaction à T_2 (6) est la somme de la réaction à T_1 (1)
+// et des variations de température de chaque espèce, (2) à (5). Recto : ces étapes en orange avec « ? » ; verso : nommées en bleu.
+function cycleKirchhoff(reveal = false){
+  const col = reveal ? BLEU : ACC, R = "*a* A(g) + *b* B(s)", P = "*c* C(g) + *d* D(g)";
+  let s = txtF(18, 34, "*T*_2", { fs: 14, gras: true }) + txtF(18, 150, "*T*_1", { fs: 14, gras: true })
+    + boite(104, 34, 112, R) + boite(262, 34, 112, P) + boite(104, 150, 112, R) + boite(262, 150, 112, P)
+    + fleche(164, 34, 202, 34, INK) + txtF(183, 8, "(6) Δ_{r}*H*°(*T*_2)", { fs: 12 })
+    + fleche(164, 150, 202, 150, INK) + txtF(183, 177, "(1) Δ_{r}*H*°(*T*_1)", { fs: 12 })
+    + fleche(104, 49, 104, 133, col) + fleche(262, 133, 262, 49, col);
+  if (!reveal) return svgURL(340, 188, s + pastille(104, 91) + pastille(262, 91));
+  const bleu = ancre => ({ col: BLEU, ancre, gras: true }), gris = ancre => ({ fs: 12, col: GRIS, ancre });
+  s += txtF(96, 80, "(2) *a* A(g)", bleu("end")) + txtF(96, 98, "(3) *b* B(s)", bleu("end")) + txtF(96, 116, "de *T*_2 à *T*_1", gris("end"))
+    + txtF(270, 80, "(4) *c* C(g)", bleu("start")) + txtF(270, 98, "(5) *d* D(g)", bleu("start")) + txtF(270, 116, "de *T*_1 à *T*_2", gris("start"));
+  return svgURL(340, 188, s);
+}
+// même exemple, B fond à T_fus dans [T_1 ; T_2] : étapes ajoutées pour B, de b B(l) à T_2 (réaction à T_2) jusqu'à b B(s) à T_1 (réaction à T_1) :
+// (5) refroidissement du liquide, (4) solidification à T_fus, (3) refroidissement du solide. Recto : les états à T_fus en « ? » ; verso : en bleu.
+function trajetB(reveal = false){
+  const col = reveal ? BLEU : ACC, bleu = { col: BLEU, fond: BLEU_SOFT, gras: true };
+  let s = `<path d="M44 162V22" fill="none" stroke="${INK}" stroke-width="1.6"/><path d="M44 14l-4.5 9h9z" fill="${INK}"/>` + txtF(58, 12, "*T*", { fs: 15, gras: true })
+    + [[30, "*T*_2"], [88, "*T*_fus"], [146, "*T*_1"]].map(([y, t]) => `<path d="M40 ${y}H48" fill="none" stroke="${INK}" stroke-width="1.6"/>` + txtF(34, y, t, { fs: 14, ancre: "end" })).join("")
+    + boite(104, 30, 64, "*b* B(l)") + boite(244, 146, 64, "*b* B(s)")
+    + txtF(144, 30, "dans la réaction à *T*_2", { fs: 12, col: GRIS, ancre: "start" }) + txtF(204, 146, "dans la réaction à *T*_1", { fs: 12, col: GRIS, ancre: "end" })
+    + fleche(104, 45, 104, 73, col) + fleche(138, 88, 210, 88, col) + fleche(244, 103, 244, 131, col);
+  s += reveal ? boite(104, 88, 64, "*b* B(l)", bleu) + boite(244, 88, 64, "*b* B(s)", bleu)
+      + txtF(114, 59, "(5)", { col: BLEU, ancre: "start", gras: true }) + txtF(174, 76, "(4)", { col: BLEU, gras: true })
+      + txtF(174, 101, "solidification", { fs: 12, col: BLEU }) + txtF(254, 117, "(3)", { col: BLEU, ancre: "start", gras: true })
+    : pastille(104, 88) + pastille(244, 88);
+  return svgURL(340, 168, s);
+}
+const THERMO_S3_C4 = [
+  { version: 14, mat: "Thermodynamique", part: "S3", cartes: avecSavoirs(C4, [
+    // savoirs 1, 2 et 3 : grandeurs standard de réaction à 298 K à partir des données des espèces chimiques
+    [1, "Expression de Δ_{r}H°(298 K) d'une réaction en fonction des Δ_{f}H°(A_i, 298 K) de ses espèces chimiques A_i ?", "Δ_{r}H°(298 K)\n= Σ_i ν(A_i)·Δ_{f}H°(A_i, 298 K)\nν(A_i) : nombre stœchiométrique algébrique de l'espèce chimique A_i"],
+    [HL, "Comment s'appelle cette relation ?\nΔ_{r}H°(298 K)\n= Σ_i ν(A_i)·Δ_{f}H°(A_i, 298 K)", "La loi de Hess."],
+    [2, "Expression de Δ_{r}G°(298 K) d'une réaction en fonction des Δ_{f}G°(A_i, 298 K) de ses espèces chimiques A_i ?", "Δ_{r}G°(298 K)\n= Σ_i ν(A_i)·Δ_{f}G°(A_i, 298 K)\nν(A_i) : nombre stœchiométrique algébrique de l'espèce chimique A_i"],
+    [3, "Expression de Δ_{r}S°(298 K) d'une réaction en fonction des S°(A_i, 298 K) de ses espèces chimiques A_i ?", "Δ_{r}S°(298 K)\n= Σ_i ν(A_i)·S°(A_i, 298 K)\nν(A_i) : nombre stœchiométrique algébrique de l'espèce chimique A_i"],
+    [[1, 2, 3], "Dans les sommes Σ_i ν(A_i)·… qui donnent les grandeurs standard de réaction à 298 K, quel est le signe de ν(A_i) ?", "ν(A_i) est le nombre stœchiométrique algébrique de A_i : négatif pour un réactif, positif pour un produit (chapitre 3)."],
+    // savoir 4 : Δ_{r}G°(298 K) à partir de Δ_{r}H°(298 K) et Δ_{r}S°(298 K)
+    [4, "Expression de Δ_{r}G°(298 K) en fonction de Δ_{r}H°(298 K) et Δ_{r}S°(298 K) ?", "Δ_{r}G°(298 K) = Δ_{r}H°(298 K) − 298·Δ_{r}S°(298 K)"],
+    [4, "Δ_{r}G°(298 K) = Δ_{r}H°(298 K) − 298·Δ_{r}S°(298 K) : à quoi faut-il veiller lors de l'application numérique ? Pourquoi ?", "À la cohérence des unités, car elles diffèrent :\nΔ_{r}S°(298 K) en J·K^-1·mol^-1\nΔ_{r}H°(298 K) en kJ·mol^-1"],
+    // savoir 5 : combinaison linéaire algébrique de réactions
+    [5, "Une réaction R s'écrit comme une combinaison linéaire algébrique des équations d'une série de réactions R_i : comment l'écrit-on ? Que représente α_i ?", "R = Σ_i α_i·R_i\nα_i : coefficient algébrique de l'équation de la réaction R_i"],
+    [5, "Si R = Σ_i α_i·R_i, expression de la grandeur standard de réaction Δ_{r}X°_R en fonction des Δ_{r}X°_{R_i} ?", "Δ_{r}X°_R = Σ_i α_i·Δ_{r}X°_{R_i}\nLa combinaison linéaire algébrique des équations est aussi vérifiée par les grandeurs standard de réaction."],
+    [5, "À quelles grandeurs standard de réaction s'applique la relation Δ_{r}X°_R = Σ_i α_i·Δ_{r}X°_{R_i} ?", "À Δ_{r}U°, Δ_{r}H°, Δ_{r}S° et Δ_{r}G° (X = U, H, S, G)."],
+    // savoir 6 : enthalpie standard de réaction à partir des enthalpies standard de formation de liaison
+    [6, "Calcul de Δ_{r}H°_R à partir des enthalpies standard de formation de liaison Δ_{ℓ}H°(A─B) : à quelle condition est-il utilisable ?", "Seulement si les espèces chimiques de la réaction sont à l'état gazeux."],
+    [6, "Δ_{r}H°_R à 298 K à partir des enthalpies standard de formation de liaison : quelles sont les 6 étapes de la méthodologie ?", "1. Bilan des liaisons des réactifs et des produits\n2. Réaction fictive (1) : rupture des liaisons des réactifs\n3. Réaction fictive (2) : formation des liaisons des produits\n4. Δ_{r}H°_1 avec l'opposé des Δ_{ℓ}H°(A─B) des réactifs\n5. Δ_{r}H°_2 avec les Δ_{ℓ}H°(A─B) des produits\n6. Δ_{r}H°_R = Δ_{r}H°_1 + Δ_{r}H°_2"],
+    [6, "Étape 1 du calcul de Δ_{r}H°_R à partir des enthalpies standard de formation de liaison ?", "Représenter les formules développées des espèces chimiques, puis faire le bilan des liaisons présentes dans les réactifs et celui des liaisons présentes dans les produits."],
+    [6, "Étape 2 du calcul de Δ_{r}H°_R à partir des enthalpies standard de formation de liaison : quelle réaction fictive (1) écrire ?", "Une réaction qui rompt les liaisons dans les réactifs et forme, à partir des réactifs, leurs atomes constitutifs à l'état gazeux.\nTenir compte des nombres stœchiométriques des réactifs dans la réaction R."],
+    [6, "Étape 3 du calcul de Δ_{r}H°_R à partir des enthalpies standard de formation de liaison : quelle réaction fictive (2) écrire ?", "Une réaction qui forme les liaisons dans les produits : elle produit les produits à l'état gazeux à partir de leurs atomes constitutifs à l'état gazeux.\nTenir compte des nombres stœchiométriques des produits dans la réaction R."],
+    [6, "Étape 4 du calcul de Δ_{r}H°_R à partir des enthalpies standard de formation de liaison : comment exprimer Δ_{r}H°_1, l'enthalpie standard de réaction de la réaction fictive (1) ?", "Comme une combinaison linéaire de l'opposé des Δ_{ℓ}H°(A─B) au sein des réactifs : l'opposé, car les liaisons sont rompues."],
+    [6, "Étape 5 du calcul de Δ_{r}H°_R à partir des enthalpies standard de formation de liaison : comment exprimer Δ_{r}H°_2, l'enthalpie standard de réaction de la réaction fictive (2) ?", "Comme une combinaison linéaire des Δ_{ℓ}H°(A─B) au sein des produits."],
+    [[5, 6], "Étape 6 du calcul de Δ_{r}H°_R à partir des enthalpies standard de formation de liaison : comment conclure avec Δ_{r}H°_1 et Δ_{r}H°_2 ?", "L'équation de R est la combinaison linéaire (R) = (1) + (2), aussi vérifiée par les enthalpies standard de réaction :\nΔ_{r}H°_R = Δ_{r}H°_1 + Δ_{r}H°_2", "", cycleLiaisons("methode", "bilan")],
+    // exercice 1 d'application : 2 H2(g) + O2(g) = 2 H2O(g), une carte par étape (2 et 3 ensemble), puis le résultat
+    [6, "Exercice, étape 1 : Δ_{r}H°_R à 298 K de R : 2 H2(g) + O2(g) = 2 H2O(g), avec les enthalpies standard de formation de liaison. Bilan des liaisons ?", "Réactifs H2 et O2 : 1 H─H, 1 O=O\nProduit H2O : 2 O─H"],
+    [6, "Exercice, étapes 2 et 3 : R : 2 H2(g) + O2(g) = 2 H2O(g). Équations des réactions fictives (1) et (2) ?", "(1) rupture des liaisons dans les réactifs :\n2 H2(g) + O2(g) = 4 H(g) + 2 O(g)\n(2) formation des liaisons dans le produit :\n4 H(g) + 2 O(g) = 2 H2O(g)", cycleLiaisons("eau", "atomes"), cycleLiaisons("eau", "atomes", true)],
+    [6, "Exercice, étape 4 : R : 2 H2(g) + O2(g) = 2 H2O(g). Δ_{r}H°_1 en fonction de Δ_{ℓ}H°(H─H) et Δ_{ℓ}H°(O=O) ? Signe ?", "Δ_{r}H°_1\n= −(2·Δ_{ℓ}H°(H─H) + Δ_{ℓ}H°(O=O))\nL'opposé, car les liaisons des réactifs sont rompues.\nLes Δ_{ℓ}H° sont négatives (chapitre 3), donc Δ_{r}H°_1 > 0."],
+    [6, "Exercice, étape 5 : R : 2 H2(g) + O2(g) = 2 H2O(g). Δ_{r}H°_2 en fonction de Δ_{ℓ}H°(O─H) ? Signe ?", "Δ_{r}H°_2 = 4·Δ_{ℓ}H°(O─H)\n(2 H2O : 4 liaisons O─H)\nΔ_{ℓ}H°(O─H) est négative (chapitre 3), donc Δ_{r}H°_2 < 0."],
+    [[5, 6], "Exercice : établis l'expression de Δ_{r}H°_R à 298 K de R : 2 H2(g) + O2(g) = 2 H2O(g), en fonction de Δ_{ℓ}H°(H─H), Δ_{ℓ}H°(O=O) et Δ_{ℓ}H°(O─H).", "(R) = (1) + (2), donc\nΔ_{r}H°_R = Δ_{r}H°_1 + Δ_{r}H°_2\nΔ_{r}H°_R\n= −(2·Δ_{ℓ}H°(H─H) + Δ_{ℓ}H°(O=O))\n+ 4·Δ_{ℓ}H°(O─H)", "", cycleLiaisons("eau", "bilan")],
+    // savoir 7 : Δ_{r}H°(T2) à partir de Δ_{r}H°(T1) sans changement d'état physique, relation de Kirchhoff
+    [7, "Exemple a A(g) + b B(s) = c C(g) + d D(g), aucun changement d'état physique sur [T1 ;\u00a0T2] : quelle combinaison linéaire relie la réaction à T1 (1) et la réaction à T2 (6) ?", "(6) = (1) + (2) + (3) + (4) + (5)\n(2) à (5) : variation de température de chaque espèce chimique, de T2 à T1 pour les réactifs, de T1 à T2 pour les produits.", cycleKirchhoff(), cycleKirchhoff(true)],
+    [7, "Exemple a A(g) + b B(s) = c C(g) + d D(g), sans changement d'état physique : expressions de ΔH°_2, ΔH°_3, ΔH°_4 et ΔH°_5 ?", "De T2 à T1 (réactifs) :\nΔH°_2 = a·∫ C_p°(A(g))·dT\nΔH°_3 = b·∫ C_p°(B(s))·dT\nDe T1 à T2 (produits) :\nΔH°_4 = c·∫ C_p°(C(g))·dT\nΔH°_5 = d·∫ C_p°(D(g))·dT"],
+    [7, "Exemple a A(g) + b B(s) = c C(g) + d D(g), sans changement d'état physique : relation entre Δ_{r}H°(T2), Δ_{r}H°(T1) et les ΔH° des étapes (2) à (5) ?", "La combinaison linéaire (6) = (1) + (2) + (3) + (4) + (5) est aussi vérifiée par les Δ_{r}H° et ΔH° :\nΔ_{r}H°(T2) = Δ_{r}H°(T1)\n+ ΔH°_2 + ΔH°_3 + ΔH°_4 + ΔH°_5"],
+    [7, "Exemple a A(g) + b B(s) = c C(g) + d D(g), sans changement d'état physique : expression de Δ_{r}H°(T2) avec les C_p° des espèces chimiques ?", "Δ_{r}H°(T2) = Δ_{r}H°(T1)\n+ ∫ [−a·C_p°(A(g)) − b·C_p°(B(s))\n+ c·C_p°(C(g)) + d·C_p°(D(g))]·dT,\nde T1 à T2\n(Signe − pour les réactifs : leurs intégrales vont de T2 à T1.)"],
+    [7, "Relation de Kirchhoff : expression de Δ_{r}H°(T2) en fonction de Δ_{r}H°(T1), quand les C_p°(A_i) dépendent de la température ?", "Δ_{r}H°(T2) = Δ_{r}H°(T1)\n+ ∫ Σ_i ν(A_i)·C_p°(A_i)·dT,\nde T1 à T2\nν(A_i) : nombre stœchiométrique algébrique de A_i\nC_p°(A_i) : capacité calorifique molaire standard à pression constante de A_i"],
+    [7, "Relation de Kirchhoff : expression de Δ_{r}H°(T2) en fonction de Δ_{r}H°(T1), quand les C_p°(A_i) sont constants sur [T1 ;\u00a0T2] ?", "Δ_{r}H°(T2) = Δ_{r}H°(T1)\n+ Σ_i ν(A_i)·C_p°(A_i)·(T2 − T1)"],
+    [7, "Comment s'appelle cette relation ? Quand l'utilise-t-on ?\nΔ_{r}H°(T2) = Δ_{r}H°(T1)\n+ ∫ Σ_i ν(A_i)·C_p°(A_i)·dT,\nde T1 à T2", "La relation de Kirchhoff.\nQuand aucune des espèces chimiques de la réaction ne change d'état physique sur l'intervalle de température [T1 ;\u00a0T2]."],
+    // savoir 8 : Δ_{r}H°(T2) quand une espèce chimique change d'état physique sur [T1 ; T2]
+    [8, "Calcul de Δ_{r}H°(T2) à partir de Δ_{r}H°(T1) : que faire si au moins une espèce chimique change d'état physique sur [T1 ;\u00a0T2] ?", "Inclure dans la combinaison linéaire des étapes correspondant au changement d'état physique des espèces chimiques concernées."],
+    [8, "Exemple a A(g) + b B(s) = c C(g) + d D(g), où B fond à T_fus dans [T1 ;\u00a0T2] : équation de la réaction à T2 ?", "a A(g) + b B(l) = c C(g) + d D(g)\n(B est liquide à T2.)"],
+    [8, "Exemple a A(g) + b B(s) = c C(g) + d D(g), où B fond à T_fus dans [T1 ;\u00a0T2] : quelles étapes ajouter à la combinaison linéaire ?", "(3) b B(s) à T_fus = b B(s) à T1\n(4) b B(l) à T_fus = b B(s) à T_fus\n(5) b B(l) à T2 = b B(l) à T_fus", trajetB(), trajetB(true)],
+    [8, "Exemple où B fond à T_fus dans [T1 ;\u00a0T2] : expressions de ΔH°_3, ΔH°_4 et ΔH°_5 ?", "ΔH°_3 = b·∫ C_p°(B(s))·dT,\nde T_fus à T1\nΔH°_4 = −b·Δ_{fus}H°(T_fus)\nΔH°_5 = b·∫ C_p°(B(l))·dT,\nde T2 à T_fus"],
+    [8, "Pourquoi un signe − dans ΔH°_4 = −b·Δ_{fus}H°(T_fus) ?", "L'étape (4), b B(l) à T_fus = b B(s) à T_fus, correspond à la solidification de B : l'opposé de la fusion."],
+    [8, "Exemple a A(g) + b B(s) = c C(g) + d D(g), où B fond à T_fus dans [T1 ;\u00a0T2] : expression de Δ_{r}H°(T2) ?", "Δ_{r}H°(T2) = Δ_{r}H°(T1)\n+ ∫ [−a·C_p°(A(g)) + c·C_p°(C(g))\n+ d·C_p°(D(g))]·dT, de T1 à T2\n+ b·∫ C_p°(B(s))·dT, de T_fus à T1\n− b·Δ_{fus}H°(B, T_fus)\n+ b·∫ C_p°(B(l))·dT, de T2 à T_fus"],
+    // savoir 9 : Δ_{r}S°(T2) à partir de Δ_{r}S°(T1) sans changement d'état physique
+    [9, "Exemple a A(g) + b B(s) = c C(g) + d D(g), aucun changement d'état physique sur [T1 ;\u00a0T2] : expression de Δ_{r}S°(T2) ?", "Même combinaison linéaire que pour Δ_{r}H° :\nΔ_{r}S°(T2) = Δ_{r}S°(T1)\n+ ∫ [−a·C_p°(A(g)) − b·C_p°(B(s))\n+ c·C_p°(C(g))\n+ d·C_p°(D(g))]/T·dT, de T1 à T2"],
+    [9, "Variation d'entropie ΔS°_i d'une étape où une espèce chimique A_i de la réaction change de température (de T1 à T2 ou de T2 à T1) ?", "ΔS°_i = ∫ ν(A_i)·C_p°(A_i)/T·dT,\nde T1 à T2\nν(A_i) : nombre stœchiométrique algébrique de A_i ; son signe tient compte du sens de l'étape (réactifs de T2 à T1, produits de T1 à T2)."],
+    [9, "Expression de Δ_{r}S°(T2) en fonction de Δ_{r}S°(T1), quand les C_p°(A_i) dépendent de la température ?", "Δ_{r}S°(T2) = Δ_{r}S°(T1)\n+ ∫ Σ_i ν(A_i)·C_p°(A_i)/T·dT,\nde T1 à T2\nν(A_i) : nombre stœchiométrique algébrique de A_i"],
+    [9, "Expression de Δ_{r}S°(T2) en fonction de Δ_{r}S°(T1), quand les C_p°(A_i) sont constants sur [T1 ;\u00a0T2] ?", "Δ_{r}S°(T2) = Δ_{r}S°(T1)\n+ Σ_i ν(A_i)·C_p°(A_i)·ln(T2/T1)\n(car ∫ dT/T, de T1 à T2, vaut ln(T2/T1))"],
+    [[7, 9], "C_p°(A_i) constants sur [T1 ;\u00a0T2] : quel terme distingue l'expression de Δ_{r}H°(T2) de celle de Δ_{r}S°(T2) ?", "(T2 − T1) pour Δ_{r}H°(T2)\nln(T2/T1) pour Δ_{r}S°(T2)\nPour l'entropie, on intègre C_p°/T au lieu de C_p°."],
+    // savoir 10 : Δ_{r}S°(T2) quand une espèce chimique change d'état physique sur [T1 ; T2]
+    [10, "Calcul de Δ_{r}S°(T2) à partir de Δ_{r}S°(T1), quand B fond à T_fus dans [T1 ;\u00a0T2] (exemple a A(g) + b B(s) = c C(g) + d D(g)) : quelle méthodologie ?", "La même que pour Δ_{r}H° : ajouter à la combinaison linéaire les étapes du changement d'état physique de B,\n(3) b B(s) à T_fus = b B(s) à T1\n(4) b B(l) à T_fus = b B(s) à T_fus\n(5) b B(l) à T2 = b B(l) à T_fus\npuis exprimer la variation d'entropie de chacune."],
+    [10, "Exemple où B fond à T_fus dans [T1 ;\u00a0T2] : expressions de ΔS°_3, ΔS°_4 et ΔS°_5 ?", "ΔS°_3 = b·∫ C_p°(B(s))/T·dT,\nde T_fus à T1\nΔS°_4 = −b·Δ_{fus}H°(T_fus)/T_fus\nΔS°_5 = b·∫ C_p°(B(l))/T·dT,\nde T2 à T_fus"],
+    [10, "D'où vient l'expression de ΔS°_4 ?\nΔS°_4 = −b·Δ_{fus}H°(T_fus)/T_fus", "L'étape (4) est la solidification de B à T_fus, l'opposé de la fusion : d'où le signe −.\nÀ T_ce (chapitre 3) :\nΔ_{ce}S°(A, T_ce) = Δ_{ce}H°(A, T_ce)/T_ce"],
+    [10, "Exemple a A(g) + b B(s) = c C(g) + d D(g), où B fond à T_fus dans [T1 ;\u00a0T2] : expression de Δ_{r}S°(T2) ?", "Δ_{r}S°(T2) = Δ_{r}S°(T1)\n+ ∫ [−a·C_p°(A(g)) + c·C_p°(C(g))\n+ d·C_p°(D(g))]/T·dT, de T1 à T2\n+ b·∫ C_p°(B(s))/T·dT, de T_fus à T1\n− b·Δ_{fus}H°(B, T_fus)/T_fus\n+ b·∫ C_p°(B(l))/T·dT, de T2 à T_fus"],
+    // savoir 11 : Δ_{r}G°(T2) quand Δ_{r}H° et Δ_{r}S° varient sur [T1 ; T2]
+    [11, "Expression de Δ_{r}G°(T2) en fonction de Δ_{r}H°(T2) et Δ_{r}S°(T2), quand Δ_{r}H° et Δ_{r}S° varient sur l'intervalle de température [T1 ;\u00a0T2] ?", "Δ_{r}G°(T2) = Δ_{r}H°(T2) − T2·Δ_{r}S°(T2)"],
+    [11, "Δ_{r}H°(T1) et Δ_{r}S°(T1) sont connues et varient sur [T1 ;\u00a0T2] : comment obtient-on Δ_{r}H°(T2) et Δ_{r}S°(T2) pour calculer Δ_{r}G°(T2) ?", "Avec les relations qui donnent une grandeur standard de réaction à T2 à partir de sa valeur à T1 : relation de Kirchhoff pour Δ_{r}H°, relation en C_p°/T pour Δ_{r}S°, en ajoutant les étapes de changement d'état physique s'il y en a."],
+    // savoir 12 : approximation d'Ellingham
+    [12, "Expression de Δ_{r}G°(T2) en fonction de Δ_{r}H°(T1) et Δ_{r}S°(T1), quand Δ_{r}H° et Δ_{r}S° sont considérées constantes sur [T1 ;\u00a0T2] ?", "Δ_{r}G°(T2) = Δ_{r}H°(T1) − T2·Δ_{r}S°(T1)"],
+    [12, "Comment s'appelle l'approximation qui considère Δ_{r}H° et Δ_{r}S° constantes sur l'intervalle de température [T1 ;\u00a0T2] ?", "L'approximation d'Ellingham."],
+    [12, "Approximation d'Ellingham : que valent Δ_{r}H°(T2) et Δ_{r}S°(T2) ?", "Δ_{r}H°(T2) = Δ_{r}H°(T1)\nΔ_{r}S°(T2) = Δ_{r}S°(T1)\n(Δ_{r}H° et Δ_{r}S° sont considérées constantes sur [T1 ;\u00a0T2].)"],
+    [[11, 12], "Δ_{r}G°(T2) : quelle différence entre le cas où Δ_{r}H° et Δ_{r}S° varient et l'approximation d'Ellingham ?", "Δ_{r}H° et Δ_{r}S° varient :\nΔ_{r}G°(T2) = Δ_{r}H°(T2) − T2·Δ_{r}S°(T2)\nEllingham :\nΔ_{r}G°(T2) = Δ_{r}H°(T1) − T2·Δ_{r}S°(T1)\nDans les deux cas, Δ_{r}S° est multipliée par T2."],
+  ]) },
+];
+
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
-const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3];
+const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3, ...THERMO_S3_C4];
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
 // depuis la version 5 : on ne garde que les fonctions chimiques.
@@ -1207,7 +1334,7 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 13;
+const DECK_VERSION = 14;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 // matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre,
