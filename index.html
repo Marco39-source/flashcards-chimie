@@ -1532,8 +1532,345 @@ const THERMO_S3_C5 = [
   ].map(([sv, q, a, ...img]) => [sv, soude(q), soude(a), ...img])) },
 ];
 
+// ---------- paquet « Thermodynamique › S3 › Chapitre 6 : diagrammes de phases des corps purs » ----------
+// Même modèle que les chapitres 1 à 5 : chaque savoir exigible a au moins une carte, dans l'ordre de la liste,
+// plus les deux exercices d'application du cours avec leur correction complète. HL : notion du cours absente de la liste.
+// Le lot range ses cartes dans Thermodynamique, partie S3, chapitre « Chapitre 6 ».
+const C6 = "Chapitre 6";
+// schémas du chapitre 6, même code couleur : recto, ce qui est demandé en orange avec « ? » ; verso, la réponse en bleu
+const point6 = (x, y, c, r = 3.6) => `<circle cx="${fx(x)}" cy="${fx(y)}" r="${r}" fill="${c}"/>`;
+const trait6 = (d, c, w = 2.2, tirets = "") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"${tirets ? ` stroke-dasharray="${tirets}"` : ""}/>`;
+const ligne6 = pts => "M" + pts.map(([x, y]) => fx(x) + " " + fx(y)).join("L");
+// texte tourné d'un quart de tour (lecture de bas en haut)
+const vertical6 = (x, y, t, o = {}) => `<g transform="rotate(-90 ${x} ${y})">${txtF(x, y, t, o)}</g>`;
+
+// diagramme de phases d'un corps pur (allure générale, diapo 27) : courbes (a) fusion, (b) vaporisation, (c) sublimation,
+// point triple T et point critique C. eau : courbe de fusion de pente négative (cas rare : H2O, Bi).
+// focus : "a", "b", "c" (nom d'une courbe), "domaines", "T", "C", "super" (état supercritique), "pente" (pente de la courbe de fusion), "allure" (verso seul)
+const DP_T = [128, 152], DP_C = [232, 96];
+const DP_COURBES = { a: "M128 152C136 112 142 64 148 24", aEau: "M128 152C120 112 114 64 108 24", b: "M128 152C166 142 204 124 232 96", c: "M40 196C70 188 104 172 128 152" };
+const DP_NOMS = { a: ["courbe de fusion"], b: ["courbe de vaporisation"], c: ["courbe de", "sublimation"] };
+const DP_DOMAINES = [[78, 70, "solide"], [176, 108, "liquide"], [268, 184, "gaz"]];
+function diagPhases(focus, reveal = false, eau = false){
+  const col = reveal ? BLEU : ACC, bleu = { fs: 12, col: BLEU, gras: true };
+  const vise = k => k === focus || (focus === "pente" && k === "a");
+  let s = "";
+  if (focus === "super") s += `<path d="M${DP_C[0]} ${DP_C[1]}V18H306V${DP_C[1]}Z" fill="${reveal ? BLEU_SOFT : ACC_SOFT}"/>`
+    + trait6(`M${DP_C[0]} ${DP_C[1]}V18M${DP_C[0]} ${DP_C[1]}H306`, col, 1.6, "5 4");
+  if (focus === "C") s += trait6(`M${DP_C[0]} ${DP_C[1]}V196M${DP_C[0]} ${DP_C[1]}H40`, reveal ? BLEU : GRIS_CLAIR, 1.3, "4 3");
+  s += reperes(40, 196, 306, 18) + txtF(26, 18, "*p*", { fs: 16, gras: true }) + txtF(326, 196, "*T*", { fs: 16, gras: true }) + txtF(30, 207, "0", { fs: 13 });
+  ["c", "b", "a"].forEach(k => { s += trait6(DP_COURBES[k === "a" && eau ? "aEau" : k], vise(k) ? col : INK, vise(k) ? 3 : 2.2); });
+  // domaines d'existence
+  DP_DOMAINES.forEach(([x, y, t]) => {
+    if (focus !== "domaines") s += txtF(x, y, t, { fs: 13, col: GRIS });
+    else s += reveal ? etiquette(x, y, t) : pastille(x, y);
+  });
+  // noms des courbes
+  const xa = eau ? 118 : 152;
+  if (["a", "b", "c"].includes(focus)) {
+    const [px, py] = { a: [xa + 12, 60], b: [200, 148], c: [74, 154] }[focus];
+    if (!reveal) s += pastille(px, py);
+    else if (focus === "a") s += txtF(xa, 44, "courbe de fusion", { ...bleu, ancre: "start" });
+    else if (focus === "b") s += txtF(234, 164, "courbe de vaporisation", bleu);
+    else s += txtF(80, 128, "courbe de", bleu) + txtF(80, 142, "sublimation", bleu);
+  }
+  if (focus === "allure") s += txtF(xa + 4, 30, "(a)", { ...bleu, fs: 13, ancre: "start" }) + txtF(206, 140, "(b)", { ...bleu, fs: 13 }) + txtF(80, 172, "(c)", { ...bleu, fs: 13 });
+  if (focus === "pente") s += reveal ? txtF(xa, 60, eau ? "pente < 0" : "pente > 0", { ...bleu, fs: 13, ancre: "start" }) : pastille(xa + 14, 60);
+  // point triple T et point critique C
+  [["T", DP_T, "point triple", [142, 166], [0, 0], [108, 136]], ["C", DP_C, "point critique", [216, 86], [232, 76], [216, 82]]].forEach(([k, [x, y], nom, [lx, ly], [nx, ny], [qx, qy]]) => {
+    const on = focus === k;
+    s += point6(x, y, on ? col : INK, on ? 4.4 : 3.6);
+    if (on && !reveal) s += pastille(qx, qy);
+    else if (on && k === "T") s += txtF(lx, ly, "T", { fs: 13, gras: true, col: BLEU }) + txtF(118, 124, nom, { ...bleu, ancre: "end" });
+    else if (on) s += txtF(nx, ny, `${k} : ${nom}`, bleu);
+    else s += txtF(lx, ly, k, { fs: 13, gras: true, col: focus === "allure" ? BLEU : INK });
+  });
+  if (focus === "C" && reveal) s += txtF(28, DP_C[1], "*p*_C", { fs: 13, col: BLEU, gras: true }) + txtF(DP_C[0], 208, "*T*_C", { fs: 13, col: BLEU, gras: true });
+  if (focus === "super") s += reveal ? vertical6(270, 57, "état supercritique", { fs: 12, col: BLEU, gras: true }) : pastille(270, 57);
+  return svgURL(340, 214, s);
+}
+
+// diagramme des états liquide et gaz de l'eau (diapos 16, 18 et 20) : courbe p_sat = f(T) entre 0 et 50 °C,
+// tracée avec l'équation d'Antoine du cours (p_sat en Pa, T en K). focus : "domaines", "pext" (points L, E, G à 25 °C),
+// "T" (points L', E', G' sous 0,06 bar)
+const LG_X = t => 50 + 5 * t, LG_Y = p => 196 - 1250 * p;
+const LG_PSAT = t => Math.exp(23.1964 - 3816.44 / (t + 273.15 - 46.13)) / 1e5;
+function diagLG(focus, reveal = false){
+  const col = reveal ? BLEU : ACC, bleu = { fs: 12, col: BLEU, gras: true };
+  let s = "";
+  for (let t = 10; t <= 50; t += 10) s += trait6(`M${LG_X(t)} 196V21`, "#e3e8ee", 1);
+  for (let p = .02; p < .15; p += .02) s += trait6(`M50 ${fx(LG_Y(p))}H300`, "#e3e8ee", 1);
+  s += reperes(50, 196, 306, 14) + txtF(60, 10, "*p* / bar", { fs: 12, ancre: "start" }) + txtF(306, 222, "*T* / °C", { fs: 12, ancre: "end" });
+  for (let t = 0; t <= 50; t += 10) s += txtF(LG_X(t), 208, String(t), { fs: 11, col: GRIS });
+  for (let k = 0; k <= 7; k++) s += txtF(44, LG_Y(k * .02), k ? "0," + String(k * 2).padStart(2, "0") : "0", { fs: 10, col: GRIS, ancre: "end" });
+  const pts = []; for (let t = 0; t <= 50; t += 1) pts.push([LG_X(t), LG_Y(LG_PSAT(t))]);
+  s += trait6(ligne6(pts), focus === "domaines" && reveal ? BLEU : INK, 2.4);
+  if (focus === "domaines") s += reveal
+    ? etiquette(110, 70, "LIQUIDE") + etiquette(270, 140, "GAZ") + txtF(232, 178, "courbe d'équilibre liquide-gaz", { fs: 11, col: BLEU, gras: true })
+    : pastille(110, 70) + pastille(270, 140);
+  else s += txtF(100, 98, "LIQUIDE", { fs: 12, col: GRIS, gras: true }) + txtF(266, 170, "GAZ", { fs: 12, col: GRIS, gras: true });
+  // points étudiés : [x, y, lettre, état] ; légende en haut à gauche, dans le domaine du liquide
+  const legende = ls => ls.map(([l, t], i) => txtF(58, 34 + 15 * i, `${l} : ${t}`, { fs: 12, col: BLEU, ancre: "start" })).join("");
+  if (focus === "pext") {
+    const x = LG_X(25), P = [[.054, "L"], [LG_PSAT(25), "E"], [.012, "G"]];
+    s += trait6(`M${x} ${fx(LG_Y(.054))}V${fx(LG_Y(.012))}`, col, 1.8, "5 4") + txtF(x, 208, "25", { fs: 11, col, gras: true });
+    P.forEach(([p, l]) => { const y = LG_Y(p); s += point6(x, y, col, 4) + (reveal ? txtF(x - 10, y, l, { ...bleu, fs: 14, ancre: "end" }) : pastille(x - 22, y)); });
+    if (reveal) s += legende([["L", "liquide seul"], ["E", "liquide et gaz en équilibre"], ["G", "gaz seul"]]) + txtF(58, 80, "*T* constante, *p*_ext varie", { fs: 11, col: GRIS, ancre: "start" });
+  }
+  if (focus === "T") {
+    const y = LG_Y(.06), P = [[28, "L′"], [36, "E′"], [44, "G′"]];
+    s += trait6(`M${LG_X(28)} ${fx(y)}H${LG_X(44)}`, col, 1.8, "5 4") + txtF(44, y, "0,06", { fs: 10, col, gras: true, ancre: "end" });
+    P.forEach(([t, l]) => { const x = LG_X(t); s += point6(x, y, col, 4) + (reveal ? txtF(x, y - 14, l, { ...bleu, fs: 14 }) : pastille(x, y - 18)); });
+    if (reveal) s += legende([["L′", "liquide seul"], ["E′", "liquide et gaz en équilibre"], ["G′", "gaz seul"]]) + txtF(58, 80, "*p*_ext constante, *T* varie", { fs: 11, col: GRIS, ancre: "start" });
+  }
+  return svgURL(340, 228, s);
+}
+
+// courbe d'analyse thermique (diapo 17) : chauffage d'eau liquide sous 0,06 bar, T en fonction du temps t.
+// Recto : « ? » sur chaque partie ; verso : états présents, points L', E', G', première bulle et dernière goutte.
+function analyseTh(reveal = false){
+  const bleu = { fs: 11, col: BLEU, gras: true };
+  let s = trait6("M40 96H128M128 96V168M212 96V168", GRIS_CLAIR, 1.3, "4 3")
+    + reperes(40, 168, 306, 22) + txtF(26, 22, "*T*", { fs: 16, gras: true }) + txtF(326, 168, "*t*", { fs: 16, gras: true })
+    + txtF(190, 14, "*p* = 0,06 bar", { fs: 13 }) + txtF(34, 96, "*T*_vap", { fs: 13, ancre: "end" })
+    + trait6("M48 150L128 96H212L300 40", reveal ? BLEU : INK, 2.4);
+  const parts = [[88, "liquide seul"], [170, "liquide + gaz"], [256, "gaz seul"]];
+  if (!reveal) return svgURL(340, 182, s + parts.map(([x]) => pastille(x, 156)).join(""));
+  s += parts.map(([x, t]) => txtF(x, 158, t, bleu)).join("")
+    + [[88, 123, "L′"], [170, 96, "E′"], [256, 68, "G′"]].map(([x, y, l]) => point6(x, y, BLEU, 4) + txtF(x - 8, y - 12, l, { ...bleu, fs: 13 })).join("")
+    + txtF(96, 64, "première bulle", { fs: 11, col: GRIS }) + txtF(96, 77, "de gaz", { fs: 11, col: GRIS })
+    + txtF(220, 112, "dernière goutte", { fs: 11, col: GRIS, ancre: "start" }) + txtF(220, 125, "de liquide", { fs: 11, col: GRIS, ancre: "start" });
+  return svgURL(340, 182, s);
+}
+
+// courbes p_sat = f(T) de trois liquides (diapo 14) : sous 1 atm, l'éther bout à 34,6 °C, CCl4 à 76,7 °C, l'eau à 100 °C.
+// Allure tracée avec la relation de Clapeyron intégrée (enthalpies de vaporisation usuelles), pour un schéma seulement.
+const VOL = [["éther", 34.6, 27e3, "34,6"], ["CCl_4", 76.7, 32e3, "76,7"], ["eau", 100, 40.7e3, "100"]];
+function volatils(reveal = false){
+  const X = t => 40 + 2.4 * t, Y = p => 160 - 80 * p;
+  let s = trait6(`M40 ${Y(1)}H${X(100)}`, GRIS_CLAIR, 1.3, "4 3");
+  VOL.forEach(([nom, tb, dh, lab]) => {
+    const pts = []; let top = null;
+    for (let t = 0; t <= 110; t += .5) { const p = Math.exp(dh / 8.314 * (1 / (tb + 273.15) - 1 / (t + 273.15))); if (p > 1.5) break; pts.push([X(t), Y(p)]); top = [X(t), Y(p)]; }
+    s += trait6(`M${fx(X(tb))} ${Y(1)}V160`, GRIS_CLAIR, 1.3, "4 3") + trait6(ligne6(pts), reveal ? BLEU : INK, 2.2)
+      + txtF(top[0], top[1] - 9, nom, { fs: 12, gras: true, col: reveal ? BLEU : INK }) + txtF(X(tb), 172, lab, { fs: 11, col: GRIS });
+  });
+  s += reperes(40, 160, 298, 22) + txtF(48, 12, "*p*_sat / atm", { fs: 12, ancre: "start" }) + txtF(318, 160, "*T* / °C", { fs: 12 }) + txtF(32, Y(1), "1", { fs: 12, ancre: "end" });
+  if (reveal) s += txtF(170, 192, "volatilité : éther > CCl_4 > eau", { fs: 13, col: BLEU, gras: true });
+  return svgURL(340, 202, s);
+}
+
+// diagramme de phases de l'hélium (exercice 1 d'application, diapos 32 à 38), T de 0 à 6 K, p de 0 à 30 bar.
+// focus : "C" (point critique), "super" (état supercritique), "courbes" (vaporisation et fusion), "subli" (pas de courbe de sublimation),
+// "lambda" (ligne de transition λ), "pointL" (point λ), "1bar" (refroidissement sous 1 bar)
+const HE_X = t => 48 + 40 * t, HE_Y = p => 174 - 5 * p;
+const HE_VAP = [[0, .2], [1, .22], [2, .3], [2.17, .4], [3, .55], [3.5, .75], [4, 1], [4.5, 1.45], [5, 1.95], [5.2, 2.3]];
+const HE_FUS = [[0, 25.1], [1, 25.2], [1.2, 25.3], [1.5, 25.7], [1.76, 26.3], [2, 27.5], [2.2, 30]];
+const HE_LAMBDA = [[1.76, 26.3], [1.9, 25.5], [2.05, 24], [2.15, 21], [2.17, 5], [2.17, .4]];
+const heLigne = pts => ligne6(pts.map(([t, p]) => [HE_X(t), HE_Y(p)]));
+function helium(focus, reveal = false){
+  const col = reveal ? BLEU : ACC, bleu = { fs: 12, col: BLEU, gras: true }, gris = { fs: 12, col: GRIS };
+  const [cx, cy] = [HE_X(5.2), HE_Y(2.3)];
+  let s = "";
+  if (focus === "super") s += `<path d="M${cx} ${fx(cy)}V24H300V${fx(cy)}Z" fill="${reveal ? BLEU_SOFT : ACC_SOFT}"/>`;
+  if (focus === "super" || (focus === "C" && reveal)) s += trait6(`M${cx} ${fx(cy)}V24M${cx} ${fx(cy)}H300`, col, 1.6, "5 4");
+  s += reperes(48, 174, 298, 16) + txtF(56, 10, "*p* / bar", { fs: 12, ancre: "start" }) + txtF(320, 174, "*T* / K", { fs: 12 });
+  for (let t = 0; t <= 6; t++) s += trait6(`M${HE_X(t)} 174v4`, INK, 1.2) + txtF(HE_X(t), 186, String(t), { fs: 11, col: GRIS });
+  for (let p = 0; p <= 30; p += 5) s += trait6(`M48 ${HE_Y(p)}h-4`, INK, 1.2) + txtF(40, HE_Y(p), String(p), { fs: 11, col: GRIS, ancre: "end" });
+  const enCouleur = { courbes: ["vap", "fus"], lambda: ["lambda"] }[focus] || [];
+  s += trait6(heLigne(HE_VAP), enCouleur.includes("vap") ? col : INK, enCouleur.includes("vap") ? 2.8 : 1.8)
+    + trait6(heLigne(HE_FUS), enCouleur.includes("fus") ? col : INK, enCouleur.includes("fus") ? 2.8 : 1.8)
+    + trait6(heLigne(HE_LAMBDA), enCouleur.includes("lambda") ? col : INK, enCouleur.includes("lambda") ? 2.8 : 1.8);
+  // domaines : en bleu au verso quand la question porte sur eux
+  const bleuSi = (on, o) => on && reveal ? { ...o, col: BLEU, gras: true } : o, liq = ["lambda", "pointL"].includes(focus);
+  s += txtF(62, 34, "Solide", bleuSi(focus === "subli", { ...gris, ancre: "start" }))
+    + txtF(92, 98, "Liquide II", bleuSi(liq, gris)) + txtF(92, 112, "superfluide", bleuSi(liq, gris))
+    + txtF(196, 98, "Liquide I", bleuSi(liq, gris)) + txtF(196, 112, "normal", bleuSi(liq, gris));
+  if (focus !== "1bar") s += txtF(274, 168, "Gaz", bleuSi(["subli", "pointL"].includes(focus), { ...gris, fs: 11 }));
+  if (focus === "lambda" && !reveal) s += pastille(154, 74);
+  else s += txtF(140, 74, "← transition λ", focus === "lambda" ? { ...bleu, ancre: "start" } : { fs: 11, col: INK, ancre: "start" });
+  const [lx, ly] = [HE_X(2.17), HE_Y(.4)];
+  if (focus === "pointL") s += point6(lx, ly, col, 4) + (reveal ? txtF(146, 154, "point λ", { ...bleu, ancre: "start" }) : pastille(156, 154));
+  else if (!["C", "courbes", "1bar"].includes(focus)) s += txtF(146, 156, "point λ", { fs: 11, col: INK, ancre: "start" });
+  if (focus === "C") s += point6(cx, cy, col, 4.4) + (reveal ? txtF(cx - 8, cy - 30, "point critique", { ...bleu, ancre: "end" }) + txtF(cx - 8, cy - 16, "(5,2 K ; 2,3 bar)", { fs: 12, col: BLEU, ancre: "end" }) : pastille(cx, cy - 20));
+  if (focus === "super") s += point6(cx, cy, INK) + (reveal ? vertical6(278, 93, "état supercritique", { fs: 12, col: BLEU, gras: true }) : pastille(278, 93));
+  if (focus === "courbes") s += reveal
+    ? txtF(150, 30, "courbe de fusion", { ...bleu, ancre: "start" }) + txtF(214, 142, "courbe de vaporisation", bleu)
+    : pastille(148, 36) + pastille(214, 146);
+  if (focus === "1bar") {
+    const y = HE_Y(1);
+    s += trait6(`M48 ${y}H288`, col, 2.2) + txtF(292, y - 9, "1 bar", { fs: 12, col, gras: true, ancre: "start" });
+    if (reveal) s += [[2.2, "2,2 K"], [4, "4 K"]].map(([t, l]) => point6(HE_X(t), y, BLEU, 4) + txtF(HE_X(t) + 4, y - 14, l, { ...bleu, ancre: "start" })).join("");
+  }
+  return svgURL(340, 194, s);
+}
+
+// récipient fermé à T, à l'équilibre (diapo 7) : vaporisation et condensation à vitesses égales, pression p_sat
+function recipient(){
+  const rouge = "#c2412d", vert = "#1d8a5b";
+  const bulles = [[136, 34], [160, 46], [176, 30], [140, 62], [178, 58], [208, 66], [132, 86], [168, 80], [206, 96], [172, 100]];
+  return svgURL(340, 176, `<rect x="120" y="112" width="100" height="38" fill="#cfe3f7"/><rect x="120" y="20" width="100" height="130" fill="none" stroke="${INK}" stroke-width="1.8"/>`
+    + bulles.map(([x, y]) => point6(x, y, "#5b9bd5", 3.2)).join("")
+    + fleche(150, 140, 150, 84, rouge, false, 2.4) + fleche(190, 84, 190, 140, vert, false, 2.4)
+    + txtF(214, 32, "*p*_sat", { fs: 13, col: BLEU, gras: true, ancre: "end" }) + txtF(170, 162, "*T*", { fs: 13 })
+    + txtF(112, 100, "vaporisation", { fs: 12, col: rouge, gras: true, ancre: "end" }) + txtF(228, 100, "condensation", { fs: 12, col: vert, gras: true, ancre: "start" })
+    + txtF(112, 130, "liquide", { fs: 11, col: GRIS, ancre: "end" }) + txtF(228, 50, "gaz", { fs: 11, col: GRIS, ancre: "start" }));
+}
+
+const Q_DP = "Diagramme de phases d'un corps pur : comment s'appelle cette courbe ?";
+const THERMO_S3_C6 = [
+  { version: 16, mat: "Thermodynamique", part: "S3", cartes: avecSavoirs(C6, [
+    // mise en évidence de la pression de vapeur saturante (diapos 5 à 7)
+    [HL, "Mise en évidence : un corps pur liquide est placé dans un récipient à T ; à t = 0, on fait le vide au-dessus du liquide puis on ferme. Que se passe-t-il ensuite ?", "Vaporisation d'une partie du liquide : le niveau de liquide baisse.\nCondensation de certaines molécules gazeuses au contact du liquide, au fur et à mesure que la vapeur se forme.\nÀ t1, une pression (ou tension) de vapeur p1 s'établit au-dessus du liquide."],
+    [HL, "À l'échelle moléculaire, quelles molécules passent à l'état gazeux ? Lesquelles retournent à l'état liquide ?", "Passent à l'état gazeux : des molécules en surface d'énergie suffisante.\nRestent dans le liquide : les molécules en surface d'énergie trop faible pour le quitter.\nRetournent à l'état liquide : des molécules de gaz de faible énergie."],
+    [HL, "Pourquoi la pression de vapeur finit-elle par ne plus augmenter dans le récipient fermé ?", "Plus la pression de vapeur s'accroît (à t2, p2 > p1), plus la vitesse de condensation augmente, car les molécules gazeuses sont de plus en plus nombreuses.\nÀ t_eq : vitesse de condensation = vitesse de vaporisation. Le liquide et le gaz sont en équilibre, la pression de vapeur reste constante.", "", recipient()],
+    // savoir 1 : pression de vapeur saturante
+    [1, "Qu'est-ce que la pression de vapeur saturante d'un liquide ? Notation ?", "La pression de la vapeur au-dessus du liquide quand le liquide et le gaz sont en équilibre.\nNotée p_sat. On dit aussi tension de vapeur saturante."],
+    [1, "Une fois l'équilibre liquide-gaz établi, la vaporisation et la condensation s'arrêtent-elles ?", "Non : elles se poursuivent, mais à vitesses égales.\nLa pression de vapeur à l'équilibre est la pression de vapeur saturante p_sat."],
+    // savoir 2 : p_sat et volume V surmontant le liquide
+    [2, "Expression de la pression de vapeur saturante p_sat en fonction du volume V surmontant le liquide (récipient à T constante) ?", "p_sat = n_g·R·T/V = cste\nV : volume surmontant le liquide\nT : température à laquelle s'effectue la vaporisation\nn_g : quantité de matière de gaz"],
+    [2, "À température constante, p_sat dépend-elle du volume offert au gaz ?", "Non : tant qu'il reste du liquide, p_sat reste constante, quel que soit le volume offert au gaz."],
+    [2, "À T constante, le volume V offert au gaz augmente (il reste du liquide). Comment varie n_g ? Quel phénomène se produit ?", "n_g augmente (p_sat = n_g·R·T/V reste constante) : il y a vaporisation."],
+    [2, "À T constante, le volume V offert au gaz diminue. Comment varie n_g ? Quel phénomène se produit ?", "n_g diminue (p_sat = n_g·R·T/V reste constante) : il y a liquéfaction."],
+    // savoir 3 : volume limite V_lim
+    [3, "À T constante, que se passe-t-il si le volume offert au gaz est suffisamment important ?", "Tout le liquide est vaporisé : l'équilibre liquide = gaz est rompu."],
+    [3, "Expression du volume limite V_lim à partir duquel l'équilibre liquide-gaz est rompu ?", "V_lim = n·R·T/p_sat\nn : quantité de matière totale du corps pur"],
+    [3, "Comment appelle-t-on la vapeur obtenue pour un volume supérieur à V_lim ? Pourquoi ?", "Une vapeur « sèche » : il n'y a plus de liquide en sa présence."],
+    [[2, 3], "Pourquoi V_lim = n·R·T/p_sat ?", "Au volume limite, la dernière goutte de liquide vient d'être vaporisée : tout le corps pur est gazeux (n_g = n) et la pression vaut encore p_sat.\np_sat = n·R·T/V_lim"],
+    // savoir 4 : p_sat et température
+    [4, "Comment varie la pression de vapeur saturante avec la température ?", "Elle augmente quand la température augmente."],
+    [4, "Pourquoi p_sat augmente-t-elle avec la température (échelle moléculaire) ?", "Quand T augmente, le nombre de molécules liquides dont l'énergie cinétique est supérieure à l'énergie des liaisons intermoléculaires augmente.\nDonc le nombre de molécules vaporisées à l'équilibre augmente, et la pression de vapeur à l'équilibre aussi."],
+    [HL, "Pression de vapeur saturante de l'eau à 20 °C ? à 25 °C ?", "20 °C : p_sat(H2O) = 2,3·10^-2 bar\n25 °C : p_sat(H2O) = 3,2·10^-2 bar"],
+    // savoir 5 : nature du corps pur et liaisons intermoléculaires
+    [5, "De quoi dépend la valeur de la pression de vapeur saturante d'un corps pur liquide ?", "Du nombre et de l'énergie des liaisons intermoléculaires au sein du liquide : liaisons de van der Waals et liaisons hydrogène."],
+    [5, "Liaisons intermoléculaires peu nombreuses et peu énergétiques : conséquence sur la vaporisation du liquide ?", "Plus le nombre et l'énergie des liaisons intermoléculaires sont faibles, plus le liquide se vaporise facilement."],
+    [5, "Qu'est-ce qu'une liaison hydrogène ?", "Une interaction électrostatique attractive dirigée entre la charge partielle positive d'un atome d'hydrogène impliqué dans une liaison polaire (N–H, O–H, F–H) et un doublet libre d'un atome très électronégatif (N, O, F).\nEx : entre deux molécules d'eau."],
+    [5, "Qu'est-ce qu'une liaison de van der Waals ?", "Une interaction électrostatique attractive non dirigée, qui s'exerce entre des molécules possédant un moment dipolaire."],
+    [5, "Quelles interactions regroupent les liaisons de van der Waals ?", "Dipôle-dipôle (Keesom)\nDipôle-dipôle induit (Debye)\nDipôle instantané-dipôle induit (London)"],
+    [5, "Liaison hydrogène ou liaison de van der Waals : laquelle est dirigée ?", "La liaison hydrogène est dirigée ; la liaison de van der Waals est non dirigée.\nCe sont deux interactions électrostatiques attractives."],
+    // savoir 6 : p_sat et volatilité
+    [6, "Lien entre la pression de vapeur saturante d'un corps pur et son caractère volatil ?", "À une température donnée, plus p_sat est élevée, plus le corps pur est volatil.\np_sat est une mesure de la volatilité d'un corps pur."],
+    [6, "Exercice : classe par volatilité croissante, à 20 °C :\np_sat(H2O) = 2,3·10^-2 bar\np_sat(C2H5OH) = 5,8·10^-2 bar\np_sat(CH3OH) = 12,3·10^-2 bar\np_sat(CHCl3) = 21,2·10^-2 bar\np_sat(CH3COCH3) = 22,8·10^-2 bar\np_sat(C2H5OC2H5) = 58,6·10^-2 bar", "H2O < C2H5OH < CH3OH < CHCl3 < CH3COCH3 < C2H5OC2H5\nÀ une même température, plus p_sat est élevée, plus le corps pur est volatil : l'éther (C2H5OC2H5) est le plus volatil, l'eau le moins volatil."],
+    [6, "Courbes p_sat = f(T) : sous 1 atm, l'éther bout à 34,6 °C, le tétrachlorométhane CCl4 à 76,7 °C, l'eau à 100 °C. Classe-les par volatilité.", "Volatilité : éther > tétrachlorométhane > eau.\nÀ une même température, p_sat(éther) > p_sat(CCl4) > p_sat(eau).", volatils(), volatils(true)],
+    // savoir 7 : points L, E, G et L', E', G'
+    [7, "Eau à 25 °C (p_sat = 3,2·10^-2 bar) dans un piston, sous p_ext < p_sat. Quel(s) état(s) ? Quel point du diagramme ?", "Seul le gaz existe : point G."],
+    [7, "Eau à 25 °C (p_sat = 3,2·10^-2 bar) dans un piston, sous p_ext = p_sat. Quel(s) état(s) ? Quel point du diagramme ?", "Le liquide et le gaz coexistent : point E, sur la courbe d'équilibre liquide-gaz.\nLa pression de la vapeur d'eau vaut p(H2O) = 3,2·10^-2 bar."],
+    [7, "Eau à 25 °C (p_sat = 3,2·10^-2 bar) dans un piston, sous p_ext > p_sat. Quel(s) état(s) ? Quel point du diagramme ?", "Seul le liquide existe : point L."],
+    [7, "Diagramme des états liquide et gaz de l'eau : on fait varier la pression extérieure à 25 °C. Nomme les trois points.", "L : seul le liquide existe (p_ext > p_sat).\nE : liquide et gaz en équilibre, sur la courbe (p_ext = p_sat).\nG : seul le gaz existe (p_ext < p_sat).", diagLG("pext"), diagLG("pext", true)],
+    [7, "Courbe d'analyse thermique : de l'eau liquide est chauffée sous p = 0,06 bar. Que se passe-t-il dans chaque partie ?", "Seul le liquide existe (L′), jusqu'à l'apparition de la première bulle de gaz à T_vap.\nGaz et liquide coexistent (E′) : palier à T_vap, jusqu'à la disparition de la dernière goutte de liquide.\nSeul le gaz existe (G′).", analyseTh(), analyseTh(true)],
+    [7, "Courbe d'analyse thermique (eau sous 0,06 bar) : pourquoi un palier de température ?", "Tant que le liquide et le gaz coexistent, la température reste constante, égale à la température de vaporisation de l'eau pure sous 0,06 bar :\nT_vap = 36 °C"],
+    [7, "Diagramme des états liquide et gaz de l'eau : on fait varier la température sous p_ext = 0,06 bar. Nomme les trois points.", "L′ : seul le liquide existe (T < T_vap).\nE′ : liquide et gaz en équilibre, sur la courbe (T = T_vap = 36 °C).\nG′ : seul le gaz existe (T > T_vap).", diagLG("T"), diagLG("T", true)],
+    // savoir 8 : courbe d'équilibre liquide-gaz
+    [HL, "Qu'est-ce que le diagramme des états liquide et gaz d'un corps pur ?", "La représentation graphique des domaines d'existence des états liquide et gaz du corps pur, avec T en abscisse et p en ordonnée.\nLes domaines sont limités par la courbe d'équilibre liquide-gaz."],
+    [8, "Courbe d'équilibre liquide-gaz : quels couples (T ; p) relie-t-elle ?", "Les couples (T ; p) pour lesquels le liquide et le gaz sont en équilibre."],
+    [8, "Que représente la courbe d'équilibre liquide-gaz pour les domaines d'existence du liquide et du gaz ?", "La frontière entre le domaine d'existence du liquide et le domaine d'existence du gaz."],
+    [8, "Diagramme des états liquide et gaz de l'eau : où sont les domaines d'existence du liquide et du gaz ?", "Liquide : au-dessus de la courbe (pressions élevées, basses températures).\nGaz : en dessous de la courbe (basses pressions, hautes températures).\nLa courbe d'équilibre liquide-gaz est leur frontière.", diagLG("domaines"), diagLG("domaines", true)],
+    [8, "Que fournit la courbe d'équilibre liquide-gaz pour chaque valeur de pression extérieure ?", "La température de vaporisation du corps pur sous cette pression extérieure."],
+    [8, "Que fournit la courbe d'équilibre liquide-gaz pour chaque valeur de température ?", "La pression de vapeur saturante au-dessus du liquide : c'est la courbe p_sat = f(T) pour le liquide."],
+    [8, "Autre nom de la courbe d'équilibre liquide-gaz ?", "La courbe de vaporisation."],
+    // savoir 9 : ébullition
+    [9, "Quand un corps pur liquide entre-t-il en ébullition ? Où se produit la vaporisation ?", "Quand sa pression de vapeur saturante devient égale à la pression extérieure qui s'exerce sur le liquide :\np_sat = p_ext\nLa vaporisation se produit alors au sein du liquide."],
+    [9, "Qu'observe-t-on quand un corps pur liquide entre en ébullition ?", "La formation de bulles de vapeur, qui viennent éclater à la surface libre du liquide et libèrent des molécules gazeuses, qui se dispersent dans l'espace ouvert."],
+    [9, "Pendant l'ébullition, comment évolue la température ? Comment s'appelle-t-elle ?", "Elle reste constante jusqu'à ce que la dernière goutte de liquide soit vaporisée : c'est la température d'ébullition, notée T_eb.\nElle dépend de la nature du corps pur et varie avec la pression extérieure."],
+    [9, "Comment varie la température d'ébullition T_eb avec la pression extérieure ?", "T_eb augmente quand la pression extérieure augmente, et diminue quand elle diminue.\nEx : eau, 70,9 °C sous 0,32 atm ; 100,0 °C sous 1 atm ; 120,2 °C sous 2,15 bar."],
+    [[4, 9], "Pourquoi T_eb augmente-t-elle avec la pression extérieure ?", "L'ébullition a lieu quand p_sat = p_ext. Or p_sat augmente avec T : plus p_ext est élevée, plus il faut chauffer pour que p_sat l'atteigne."],
+    [9, "Température d'ébullition de l'eau au sommet du Mont Blanc (0,54 atm) ? de l'Everest (0,32 atm) ? dans une cocotte-minute (1,80 bar) ?", "Mont Blanc : T_eb(H2O) = 83,6 °C\nEverest : T_eb(H2O) = 70,9 °C\nCocotte-minute : T_eb(H2O) = 116,9 °C\n(100,0 °C sous 1 atm)"],
+    [9, "Pourquoi la cuisson des pâtes est-elle plus longue en montagne qu'au niveau de la mer ?", "En altitude, la pression extérieure est plus faible : l'eau bout à une température plus basse (83,6 °C sous 0,54 atm, au sommet du Mont Blanc)."],
+    [9, "Pourquoi la cuisson des pommes de terre est-elle plus courte dans une cocotte-minute que dans une casserole à l'air libre ?", "Dans la cocotte-minute, la pression est plus élevée (1,80 bar) : l'eau bout à une température plus haute (116,9 °C au lieu de 100,0 °C)."],
+    // savoir 10 : courbe d'équilibre solide-gaz
+    [10, "Courbe d'équilibre solide-gaz : quels couples (T ; p) relie-t-elle ?", "Les couples (T ; p) pour lesquels le solide et le gaz sont en équilibre."],
+    [10, "Que représente la courbe d'équilibre solide-gaz pour les domaines d'existence du solide et du gaz ?", "La frontière entre le domaine d'existence du solide et le domaine d'existence du gaz."],
+    [10, "Que fournit la courbe d'équilibre solide-gaz pour chaque valeur de pression extérieure ?", "La température de sublimation du corps pur sous cette pression extérieure appliquée sur le solide."],
+    [10, "Que fournit la courbe d'équilibre solide-gaz pour chaque valeur de température ?", "La pression de vapeur saturante au-dessus du solide : c'est la courbe p_sat = f(T) pour le solide."],
+    [10, "Autre nom de la courbe d'équilibre solide-gaz ?", "La courbe de sublimation."],
+    // savoir 11 : courbe d'équilibre solide-liquide
+    [11, "Courbe d'équilibre solide-liquide : quels couples (T ; p) relie-t-elle ?", "Les couples (T ; p) pour lesquels le solide et le liquide sont en équilibre."],
+    [11, "Que représente la courbe d'équilibre solide-liquide pour les domaines d'existence du solide et du liquide ?", "La frontière entre le domaine d'existence du solide et le domaine d'existence du liquide."],
+    [11, "Que fournit la courbe d'équilibre solide-liquide pour chaque valeur de pression extérieure ?", "La température de fusion du corps pur sous cette pression extérieure appliquée sur le solide.\nLa température de fusion varie extrêmement peu avec p_ext."],
+    [11, "Que fournit la courbe d'équilibre solide-liquide pour chaque valeur de température ?", "La pression d'équilibre pour les états solide et liquide : c'est la courbe p_eq = f(T)."],
+    [11, "Autre nom de la courbe d'équilibre solide-liquide ?", "La courbe de fusion."],
+    [[8, 10, 11], "Pour chaque valeur de température, que fournissent les courbes de vaporisation, de sublimation et de fusion ?", "Vaporisation : p_sat au-dessus du liquide.\nSublimation : p_sat au-dessus du solide.\nFusion : la pression d'équilibre p_eq des états solide et liquide."],
+    // savoir 12 : notion de phase
+    [12, "Qu'est-ce qu'une phase en thermodynamique ?", "Une partie d'un système où toutes les grandeurs intensives sont des fonctions continues des coordonnées d'espace.\nElle peut être solide, liquide ou gazeuse."],
+    [12, "Exemple de mélange de liquides formant une seule phase ? Pourquoi ?", "Eau + éthanol : une seule phase liquide, car ces deux constituants sont miscibles en toutes proportions."],
+    [12, "Exemple de mélange de liquides formant deux phases ? Pourquoi ?", "Eau + benzène : deux phases liquides, car ces deux constituants ne sont pas miscibles."],
+    [12, "Combien de phases dans un mélange de gaz ? dans la plupart des mélanges de solides ?", "Tout mélange de gaz constitue une seule phase gazeuse.\nLa plupart des mélanges de solides constituent autant de phases solides que de constituants."],
+    // savoir 13 : systèmes monophasé, diphasé, polyphasé
+    [13, "Qu'est-ce qu'un système monophasé ?", "Un système constitué d'une seule phase."],
+    [13, "Qu'est-ce qu'un système diphasé ?", "Un système constitué de deux phases."],
+    [13, "Qu'est-ce qu'un système polyphasé ?", "Un système constitué de plusieurs phases."],
+    [13, "Pour un corps pur, quel lien entre phase et état physique ?", "Pour un corps pur, les notions de phase et d'état physique se confondent : état solide (liquide, gazeux) et phase solide (liquide, gazeuse) ont le même sens."],
+    [[12, 13], "Un mélange d'eau et de benzène est-il monophasé ou diphasé ? Et de l'eau liquide en équilibre avec sa vapeur ?", "Eau + benzène : diphasé (deux phases liquides, non miscibles).\nEau liquide + vapeur d'eau : diphasé (une phase liquide et une phase gazeuse ; pour un corps pur, phase et état se confondent)."],
+    // savoir 14 : allure générale du diagramme de phases
+    [HL, "Qu'appelle-t-on diagramme de phases (ou diagramme d'états) d'un corps pur ?", "Le diagramme rassemblant les courbes d'équilibre solide-liquide, solide-gaz et liquide-gaz du corps pur, avec T en abscisse et p en ordonnée."],
+    [14, "Représente l'allure générale du diagramme de phases d'un corps pur : courbes et domaines d'existence.", "(a) courbe d'équilibre solide-liquide ou courbe de fusion\n(b) courbe d'équilibre liquide-gaz ou courbe de vaporisation\n(c) courbe d'équilibre solide-gaz ou courbe de sublimation\nSolide à gauche, liquide au-dessus de (b), gaz en dessous de (b) et (c).", "", diagPhases("allure", true)],
+    [14, "Diagramme de phases d'un corps pur : nomme les domaines d'existence.", "Solide : à gauche (basses températures).\nLiquide : entre la courbe de fusion et la courbe de vaporisation.\nGaz : en dessous des courbes de vaporisation et de sublimation (basses pressions).", diagPhases("domaines"), diagPhases("domaines", true)],
+    [14, Q_DP, "(a) Courbe d'équilibre solide-liquide, ou courbe de fusion.", diagPhases("a"), diagPhases("a", true)],
+    [14, Q_DP, "(b) Courbe d'équilibre liquide-gaz, ou courbe de vaporisation.", diagPhases("b"), diagPhases("b", true)],
+    [14, Q_DP, "(c) Courbe d'équilibre solide-gaz, ou courbe de sublimation.", diagPhases("c"), diagPhases("c", true)],
+    // savoir 15 : pentes des courbes p_eq = f(T)
+    [15, "Signe de la pente des courbes de vaporisation et de sublimation ?", "Pente > 0 pour tous les corps purs."],
+    [15, "Signe de la pente de la courbe de fusion pour la plupart des corps purs ?", "Pente > 0 (cas usuel).", diagPhases("pente"), diagPhases("pente", true)],
+    [15, "Signe de la pente de la courbe de fusion pour l'eau ?", "Pente < 0 ! C'est un cas rare (H2O, Bi).", diagPhases("pente", false, true), diagPhases("pente", true, true)],
+    // savoir 16 : point triple
+    [16, "Qu'est-ce que le point triple d'un corps pur ?", "Le point T, intersection commune des trois courbes d'équilibre.\nAu point triple, les trois états, solide, liquide et gaz, coexistent."],
+    [16, "Diagramme de phases : comment s'appelle ce point ?", "T : le point triple, intersection des trois courbes d'équilibre. Le solide, le liquide et le gaz y coexistent.", diagPhases("T"), diagPhases("T", true)],
+    [16, "Coordonnées du point triple de l'eau ?", "(273,16 K ; 611·10^-5 bar)"],
+    // savoir 17 : point critique et état supercritique
+    [17, "Qu'est-ce que le point critique d'un corps pur ? Ses coordonnées ?", "Le point C où s'arrête la courbe de vaporisation, aux températures et pressions élevées.\nSes coordonnées : la pression critique p_C et la température critique T_C."],
+    [17, "Diagramme de phases : comment s'appelle ce point ?", "C : le point critique (p_C ; T_C), où s'arrête la courbe de vaporisation.", diagPhases("C"), diagPhases("C", true)],
+    [17, "Quel équilibre n'est plus observé au-delà du point critique ?", "Le changement d'état liquide = gaz : l'équilibre liquide-gaz n'est plus observé."],
+    [17, "État du corps pur quand p > p_C et T > T_C ? (deux noms)", "État supercritique ou fluide supercritique : un état fluide, intermédiaire entre l'état liquide et l'état gazeux.", diagPhases("super"), diagPhases("super", true)],
+    [17, "Coordonnées du point critique de l'eau ?", "(647,3 K ; 221,1 bar)"],
+    [HL, "Quelle est la caractéristique d'un fluide supercritique ?", "Son pouvoir solvant est très supérieur (>>) à celui du liquide correspondant : il facilite certaines extractions."],
+    [HL, "Exemples d'utilisation industrielle d'un fluide supercritique ?", "Extraction de la caféine du café, de la nicotine du tabac, avec du CO2 supercritique (point C : 31 °C, 74 bar)."],
+    // exercice 1 d'application : diagramme de phases de l'hélium
+    [17, "Exercice 1 (hélium) : repère le point critique. Données : (5,2 K ; 2,3 bar).", "Le point critique est le point qui termine la courbe de vaporisation : (5,2 K ; 2,3 bar).", helium("C"), helium("C", true)],
+    [17, "Exercice 1 (hélium) : quel équilibre n'est plus observé au-delà du point critique ? Quel est l'état de He quand p > 2,3 bar et T > 5,2 K ?", "Au-delà du point critique, l'équilibre liquide-gaz n'est plus observé.\nHe est à l'état supercritique (ou fluide supercritique).", helium("super"), helium("super", true)],
+    [[8, 11], "Exercice 1 (hélium) : repère la courbe de vaporisation et la courbe de fusion.", "Courbe de vaporisation : la frontière entre les liquides et le gaz, qui se termine au point critique.\nCourbe de fusion : la frontière entre le solide et les liquides.", helium("courbes"), helium("courbes", true)],
+    [10, "Exercice 1 (hélium) : l'hélium solide et l'hélium gazeux peuvent-ils être en équilibre ? Conclusion ?", "Non : pas d'équilibre He(s) = He(g), car le solide et le gaz n'ont pas de frontière commune.\nIl n'existe pas de courbe de sublimation !", helium("subli"), helium("subli", true)],
+    [HL, "Exercice 1 (hélium) : quels états la ligne « transition λ » sépare-t-elle ?", "Le liquide II superfluide et le liquide I normal.", helium("lambda"), helium("lambda", true)],
+    [HL, "Exercice 1 (hélium) : quels états coexistent au point λ ?", "Le liquide II superfluide, le liquide I normal et le gaz.", helium("pointL"), helium("pointL", true)],
+    [14, "Exercice 1 (hélium) : état physique de l'hélium dans un ballon gonflé à 1,2 bar à 293 K ?", "He est à l'état gazeux."],
+    [17, "Exercice 1 (hélium) : on comprime progressivement le ballon (1,2 bar, 293 K) à température constante. Que se passe-t-il ?", "La pression augmente : He(g) → He (supercritique), au-delà de p_C = 2,3 bar (293 K > T_C = 5,2 K)."],
+    [[8, 11], "Exercice 1 (hélium) : en comprimant le ballon à 293 K, observe-t-on la liquéfaction de He ? sa solidification ?", "Pas de liquéfaction : la courbe d'équilibre liquide-gaz n'est pas traversée en variant la pression à 293 K.\nPas de solidification : la courbe d'équilibre solide-liquide n'est pas traversée non plus."],
+    [17, "Exercice 1 (hélium) : à quelle condition peut-on liquéfier He par compression ?", "Si T < 5,2 K, la température du point critique."],
+    [11, "Exercice 1 (hélium) : à quelle condition peut-on solidifier He par compression ?", "Si T < 2,25 K et p ≥ 27 bar."],
+    [7, "Exercice 1 (hélium) : de l'hélium est refroidi progressivement sous 1 bar, depuis 293 K. Décris les phénomènes observés.", "4 K < T < 293 K : He(g)\n2,2 K < T < 4 K : He (liquide I) : liquéfaction vers 4 K\nT < 2,2 K : He (liquide II), le liquide superfluide", helium("1bar"), helium("1bar", true)],
+    // savoir 18 : relation de Clapeyron
+    [18, "Relation de Clapeyron, pour l'équilibre A(α) = A(β) d'un corps pur A ?", "dp_eq/dT = Δ_{α→β}H/(T·(v*_{β} − v*_{α}))"],
+    [18, "Quelle grandeur de la courbe d'équilibre p_eq = f(T) la relation de Clapeyron exprime-t-elle ?", "Sa pente : dp_eq/dT."],
+    [18, "Relation de Clapeyron : que représentent Δ_{α→β}H, T, v*_{α} et v*_{β} ?", "Δ_{α→β}H : enthalpie molaire du changement d'état de A(α) en A(β)\nT : température d'équilibre\nv*_{α}, v*_{β} : volumes molaires du corps pur A dans les états α et β"],
+    [18, "Relation de Clapeyron : unités S.I. de chaque terme ?", "dp_eq/dT : Pa·K^-1\nΔ_{α→β}H : J·mol^-1\nT : K\nv*_{β} − v*_{α} : m^3·mol^-1"],
+    [HL, "Relation de Clapeyron : de quelle condition d'équilibre part-on ?", "Changement d'état A(α) = A(β), isotherme et isobare, seul le travail de la force de pression extérieure intervient :\nΔ_{r}G_{α→β} = 0\nsoit g*(A(α), T_eq, p_eq) = g*(A(β), T_eq, p_eq)\ng* : enthalpie libre molaire (potentiel chimique)"],
+    [HL, "Relation de Clapeyron : quelle relation différentielle utilise-t-on ? Que donne-t-elle ?", "dg* = v*·dp − s*·dT\n(v* : volume molaire ; s* : entropie molaire)\nComme dg*(α) = dg*(β) :\n(s*_{β} − s*_{α})·dT = (v*_{β} − v*_{α})·dp_eq"],
+    [HL, "Relation de Clapeyron : comment fait-on apparaître Δ_{α→β}H ?", "g* = h* − T·s*, donc s* = (h* − g*)/T.\nOr h*_{β} − h*_{α} = Δ_{α→β}H et g*_{β} = g*_{α}, d'où :\nΔ_{α→β}H·dT/T = (v*_{β} − v*_{α})·dp_eq"],
+    [HL, "Relation de Clapeyron à variables séparées : à quoi sert son intégration ?", "dp_eq = Δ_{α→β}H/(T·(v*_{β} − v*_{α}))·dT\nL'intégrer entre une température T_{eq,0}, où p_{eq,0} est connue, et une autre température T_eq permet de calculer la pression d'équilibre p_eq à T_eq."],
+    // savoir 19 : intégration pour l'équilibre solide-liquide
+    [19, "Expression de la pression de fusion p_fus à T_fus, connaissant p_{fus,0} à T_{fus,0} ?", "p_fus = p_{fus,0} + (Δ_{fus}H/(v*_l − v*_s))·ln(T_fus/T_{fus,0})"],
+    [19, "Conditions simplificatrices pour intégrer la relation de Clapeyron (équilibre solide-liquide) ?", "Les volumes molaires v*_s et v*_l varient peu avec T : on les considère constants.\nLa pente de la courbe est très élevée, donc l'intervalle de température est restreint : Δ_{fus}H ne varie pas avec T."],
+    [19, "Comment obtient-on p_fus = p_{fus,0} + (Δ_{fus}H/(v*_l − v*_s))·ln(T_fus/T_{fus,0}) ?", "On intègre la relation de Clapeyron, v*_s, v*_l et Δ_{fus}H étant constants :\n∫ dp_fus, de p_{fus,0} à p_fus\n= (Δ_{fus}H/(v*_l − v*_s))·∫ dT/T, de T_{fus,0} à T_fus"],
+    // savoir 20 : intégration pour l'équilibre liquide-gaz
+    [20, "Expression de la pression de vapeur saturante p_sat d'un liquide à T_vap, connaissant p_{sat,0} à T_{vap,0} ?", "ln(p_sat/p_{sat,0}) = (Δ_{vap}H/R)·(1/T_{vap,0} − 1/T_vap)\nsoit p_sat = p_{sat,0}·exp((Δ_{vap}H/R)·(1/T_{vap,0} − 1/T_vap))"],
+    [20, "Conditions simplificatrices pour intégrer la relation de Clapeyron (équilibre liquide-gaz) ?", "À basse pression :\nv*_l est négligeable devant v*_g ;\nle gaz suit le modèle du gaz parfait (v*_g = RT/p_sat).\nPour intégrer : Δ_{vap}H ne varie pas avec T."],
+    [20, "Équilibre liquide-gaz : quelle forme prend la relation de Clapeyron avec ces conditions simplificatrices ?", "dp_sat = Δ_{vap}H·dT/(T·v*_g), avec v*_g = RT/p_sat :\ndp_sat/p_sat = (Δ_{vap}H/R)·dT/T^2"],
+    // savoir 21 : équation d'Antoine
+    [21, "Équation empirique d'Antoine ? Unités ?", "p_sat = exp(A − B/(T − C))\np_sat en Pa, T en K\nA, B, C : paramètres propres au corps pur, valides sur un domaine restreint de température [T_min ; T_max]"],
+    [21, "Quand utilise-t-on l'équation d'Antoine plutôt que la relation de Clapeyron intégrée ?", "Quand les conditions simplificatrices ne sont plus valides : à haute pression, le gaz ne suit plus le modèle du gaz parfait et v*_l n'est plus négligeable devant v*_g."],
+    // savoir 22 : intégration pour l'équilibre solide-gaz
+    [22, "Expression de la pression de vapeur saturante p_sat d'un solide à T_sub, connaissant p_{sat,0} à T_{sub,0} ?", "ln(p_sat/p_{sat,0}) = (Δ_{sub}H/R)·(1/T_{sub,0} − 1/T_sub)\nsoit p_sat = p_{sat,0}·exp((Δ_{sub}H/R)·(1/T_{sub,0} − 1/T_sub))"],
+    [22, "Conditions simplificatrices pour intégrer la relation de Clapeyron (équilibre solide-gaz) ?", "Les mêmes que pour l'équilibre liquide-gaz : v*_s négligeable devant v*_g, gaz parfait (v*_g = RT/p_sat).\nPour intégrer : Δ_{sub}H ne varie pas avec T."],
+    [22, "Équilibre solide-gaz : quelle forme prend la relation de Clapeyron avec ces conditions simplificatrices ?", "dp_sat/p_sat = (Δ_{sub}H/R)·dT/T^2\np_sat : pression de vapeur saturante du solide\nΔ_{sub}H : enthalpie de sublimation"],
+    // exercice 2 d'application : pentes des courbes au point triple du benzène
+    [[18, 22], "Exercice 2 (benzène) : exprime puis calcule la pente de la courbe de sublimation au point triple.\nT_T = 278,65 K ; p_T = 4,68·10^-2 bar\nΔ_{sub}H = 41,4 kJ·mol^-1\nR = 8,31 J·K^-1·mol^-1\nLe gaz est parfait.", "dp_sat/dT = Δ_{sub}H/(T·(v*_g − v*_s))\nv*_s négligeable devant v*_g = RT/p_sat :\ndp_sat/dT = p_sat·Δ_{sub}H/(RT^2)\nAu point triple :\n(dp_sat/dT)_T = p_T·Δ_{sub}H/(R·T_T^2)\n= 4,68·10^-2·10^5 × 41,4·10^3/(8,31 × 278,65^2)\n= 3,00·10^2 Pa·K^-1\nPente > 0, comme pour tous les corps purs.\n(Δ_{sub}H en J·mol^-1, p_T en Pa.)"],
+    [[18, 20], "Exercice 2 (benzène) : exprime puis calcule la pente de la courbe de vaporisation au point triple.\nT_T = 278,65 K ; p_T = 4,68·10^-2 bar\nΔ_{vap}H = 30,8 kJ·mol^-1\nR = 8,31 J·K^-1·mol^-1\nLe gaz est parfait.", "dp_sat/dT = Δ_{vap}H/(T·(v*_g − v*_l))\nv*_l négligeable devant v*_g = RT/p_sat :\ndp_sat/dT = p_sat·Δ_{vap}H/(RT^2)\nAu point triple :\n(dp_sat/dT)_T = p_T·Δ_{vap}H/(R·T_T^2)\n= 4,68·10^-2·10^5 × 30,8·10^3/(8,31 × 278,65^2)\n= 2,23·10^2 Pa·K^-1\nPente > 0, comme pour tous les corps purs.\n(Le corrigé du cours affiche 2,20·10^2 ; le calcul donne 2,23·10^2.)"],
+    [[15, 18], "Exercice 2 (benzène) : exprime puis calcule la pente de la courbe de fusion au point triple.\nT_T = 278,65 K\nΔ_{fus}H = 10,6 kJ·mol^-1\nv*_s = 8,754·10^-5 m^3·mol^-1\nv*_l = 8,874·10^-5 m^3·mol^-1", "(dp_fus/dT)_T = Δ_{fus}H/(T_T·(v*_l − v*_s))\n= 10,6·10^3/(278,65 × (8,874 − 8,754)·10^-5)\n= 3,17·10^7 Pa·K^-1\nPente > 0 : Δ_{fus}H > 0 et v*_l > v*_s (cas usuel).\n(Δ_{fus}H en J·mol^-1.)"],
+    [[15, 18], "Exercice 2 (benzène) : que montrent les trois pentes calculées au point triple ?", "La pente de la courbe de fusion (3,17·10^7 Pa·K^-1) est beaucoup plus élevée que celles des courbes de sublimation et de vaporisation.\nLa pente de la courbe de sublimation (3,00·10^2 Pa·K^-1) est légèrement supérieure à celle de la courbe de vaporisation (2,23·10^2 Pa·K^-1)."],
+  ].map(([sv, q, a, ...img]) => [sv, soude(q), soude(a), ...img])) },
+];
+
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
-const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3, ...THERMO_S3_C4, ...THERMO_S3_C5];
+const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3, ...THERMO_S3_C4, ...THERMO_S3_C5, ...THERMO_S3_C6];
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
 // depuis la version 5 : on ne garde que les fonctions chimiques.
@@ -1551,7 +1888,7 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 15;
+const DECK_VERSION = 16;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 // matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre,
