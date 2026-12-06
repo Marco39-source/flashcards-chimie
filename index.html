@@ -68,6 +68,11 @@ button.pick .n::after{content:"›";font:600 22px/1 var(--f-body);color:var(--ac
 .pick.part .title{font-size:16px}
 .pick.chap.in-part{padding-left:44px}
 .part-h{font:700 15px var(--f-display);color:var(--accent);margin:10px 0 0}
+/* numéro du savoir exigible, en pastille : en haut de la carte et après la question dans la liste */
+.sv{display:inline-block;white-space:nowrap;padding:0 7px;border:1px solid currentColor;border-radius:999px;font:600 11px/1.5 var(--f-mono)}
+.item .sv{color:var(--accent);vertical-align:1px}
+.face .meta{gap:10px}
+.face .meta > span:last-child{text-align:right}
 .pick.static{cursor:default}
 .subject .none{padding:0 16px 16px}
 .mat-h{font:700 18px var(--f-display);letter-spacing:-.01em;margin:12px 0 0}
@@ -586,6 +591,7 @@ const PKA_INTRO = [
 // ---------- paquet « Thermodynamique › S3 › Chapitre 1 : échanges d'énergie » ----------
 // Cours de L2 S3 (thermodynamique et cinétique 1) et sa liste de savoirs exigibles :
 // chaque savoir a au moins une carte, dans l'ordre de la liste, plus les exercices d'application du cours.
+// Chaque carte commence par le numéro du savoir qu'elle travaille : il s'affiche en haut de la carte.
 // Le lot donne la matière et la partie : ses cartes vont dans Thermodynamique, partie S3, chapitre « Chapitre 1 ».
 // Formules : _ pour un indice (T_f, p_ext, δ_{e}X), ^ pour un exposant (J·mol^-1·K^-1).
 const C1 = "Chapitre 1";
@@ -617,95 +623,105 @@ function etats(k, reveal = false){
 const Q_CE = "Comment s'appelle ce changement d'état physique ?";
 // espaces insécables : « L_sub > 0 », « physique ? » ou « 1 L » ne se coupent pas en fin de ligne
 const insec = t => t.replace(/ ([=<>]) /g, "\u00a0$1\u00a0").replace(/ ([?:;!])/g, "\u00a0$1").replace(/(\d) (?=[A-Za-z°])/g, "$1\u00a0");
+// numéro(s) du savoir exigible de chaque carte par défaut, retrouvé par « question|réponse » (voir savoirOf)
+const SAVOIR_DE = new Map();
+const HL = "hors liste";   // notion du cours qui n'est pas dans la liste des savoirs exigibles
+// les cartes d'un chapitre s'écrivent [savoir, question, réponse, images…] : savoir = 17, [3, 4] pour plusieurs, ou HL.
+// Le lot les range dans le chapitre, avec les espaces insécables, et retient leur savoir.
+const avecSavoirs = (chap, cartes) => cartes.map(([sv, q, a, ...img]) => {
+  const c = [chap, insec(q), insec(a), ...img];
+  SAVOIR_DE.set(c[1] + "|" + c[2], [].concat(sv).join(", "));
+  return c;
+});
 const THERMO_S3_C1 = [
-  { version: 11, mat: "Thermodynamique", part: "S3", cartes: [
+  { version: 11, mat: "Thermodynamique", part: "S3", cartes: avecSavoirs(C1, [
     // savoir 1 : système et milieu extérieur
-    [C1, "Qu'est-ce que le système, en thermodynamique ?", "La partie de l'espace où se déroule la transformation.\nIl est limité par une frontière, réelle ou fictive, qu'il faut bien définir."],
-    [C1, "Qu'est-ce que le milieu extérieur ?", "La partie de l'espace qui n'appartient pas au système. C'est depuis le milieu extérieur qu'on observe la transformation.\nLe système peut échanger avec lui de la matière et/ou de l'énergie."],
-    [C1, "Qu'est-ce que l'énergie ?", "La grandeur physique qui représente et quantifie la capacité d'un système à fournir du travail ou de la chaleur."],
+    [1, "Qu'est-ce que le système, en thermodynamique ?", "La partie de l'espace où se déroule la transformation.\nIl est limité par une frontière, réelle ou fictive, qu'il faut bien définir."],
+    [1, "Qu'est-ce que le milieu extérieur ?", "La partie de l'espace qui n'appartient pas au système. C'est depuis le milieu extérieur qu'on observe la transformation.\nLe système peut échanger avec lui de la matière et/ou de l'énergie."],
+    [1, "Qu'est-ce que l'énergie ?", "La grandeur physique qui représente et quantifie la capacité d'un système à fournir du travail ou de la chaleur."],
     // savoir 2 : systèmes ouvert, fermé, isolé, adiabatique
-    [C1, "Qu'est-ce qu'un système ouvert ?", "Un système qui échange de la matière et de l'énergie avec le milieu extérieur.\nEx : une cellule vivante, un montage de distillation."],
-    [C1, "Qu'est-ce qu'un système fermé ?", "Un système qui n'échange pas de matière, mais échange de l'énergie (chaleur et/ou travail) avec le milieu extérieur.\nEx : un réacteur clos non isolé thermiquement, un montage à reflux."],
-    [C1, "Qu'est-ce qu'un système isolé ?", "Un système qui n'échange ni matière ni énergie avec le milieu extérieur.\nEx : une bouteille thermos.\nLe système parfaitement isolé n'existe pas : on ne peut pas éviter les échanges de chaleur sur une longue durée."],
-    [C1, "Qu'est-ce qu'un système adiabatique ?", "Un système fermé particulier qui ne peut pas échanger de chaleur avec le milieu extérieur (paroi isolante). Il peut en revanche échanger du travail.\nEx : un calorimètre, un piston isolé thermiquement."],
-    [C1, "Qu'est-ce qu'une variable d'état ?", "Une grandeur qui caractérise l'état du système à un instant donné (T, V, p, n…). Elle est choisie par l'observateur.\nEntre l'instant initial et l'instant final : ΔT = T_f − T_i, ΔV = V_f − V_i, Δp = p_f − p_i."],
+    [2, "Qu'est-ce qu'un système ouvert ?", "Un système qui échange de la matière et de l'énergie avec le milieu extérieur.\nEx : une cellule vivante, un montage de distillation."],
+    [2, "Qu'est-ce qu'un système fermé ?", "Un système qui n'échange pas de matière, mais échange de l'énergie (chaleur et/ou travail) avec le milieu extérieur.\nEx : un réacteur clos non isolé thermiquement, un montage à reflux."],
+    [2, "Qu'est-ce qu'un système isolé ?", "Un système qui n'échange ni matière ni énergie avec le milieu extérieur.\nEx : une bouteille thermos.\nLe système parfaitement isolé n'existe pas : on ne peut pas éviter les échanges de chaleur sur une longue durée."],
+    [2, "Qu'est-ce qu'un système adiabatique ?", "Un système fermé particulier qui ne peut pas échanger de chaleur avec le milieu extérieur (paroi isolante). Il peut en revanche échanger du travail.\nEx : un calorimètre, un piston isolé thermiquement."],
+    [HL, "Qu'est-ce qu'une variable d'état ?", "Une grandeur qui caractérise l'état du système à un instant donné (T, V, p, n…). Elle est choisie par l'observateur.\nEntre l'instant initial et l'instant final : ΔT = T_f − T_i, ΔV = V_f − V_i, Δp = p_f − p_i."],
     // savoirs 3 et 4 : grandeurs intensives et extensives
-    [C1, "Qu'est-ce qu'une grandeur intensive ? Cite des exemples.", "Une grandeur qui ne dépend pas de l'étendue du système : elle est indépendante de la quantité de matière et définie en chaque point du système (uniforme si elle a la même valeur partout).\nEx : pression, température, masse volumique, concentration massique, fraction molaire, fraction massique."],
-    [C1, "Propriété d'une grandeur intensive quand on réunit deux systèmes ?", "Elle n'est pas additive.\nEx : deux systèmes identiques (n_0, V_0) aux températures T1 et T2 donnent, réunis, un système (2n_0, 2V_0) à (T1 + T2)/2, et non à T1 + T2."],
-    [C1, "Qu'est-ce qu'une grandeur extensive ? Cite des exemples.", "Une grandeur qui dépend de l'étendue du système : elle est proportionnelle à la quantité de matière et définie pour l'ensemble du système.\nEx : quantité de matière, volume, masse, énergie."],
-    [C1, "Propriété d'une grandeur extensive quand on réunit deux systèmes ?", "Elle est additive.\nEx : deux systèmes de masses m1 et m2 donnent, réunis, un système de masse m1 + m2."],
-    [C1, "Intensive ou extensive : masse, température, volume, pression, quantité de matière, masse volumique, fraction molaire ?", "Extensives : masse, volume, quantité de matière.\nIntensives : température, pression, masse volumique, fraction molaire."],
+    [3, "Qu'est-ce qu'une grandeur intensive ? Cite des exemples.", "Une grandeur qui ne dépend pas de l'étendue du système : elle est indépendante de la quantité de matière et définie en chaque point du système (uniforme si elle a la même valeur partout).\nEx : pression, température, masse volumique, concentration massique, fraction molaire, fraction massique."],
+    [3, "Propriété d'une grandeur intensive quand on réunit deux systèmes ?", "Elle n'est pas additive.\nEx : deux systèmes identiques (n_0, V_0) aux températures T1 et T2 donnent, réunis, un système (2n_0, 2V_0) à (T1 + T2)/2, et non à T1 + T2."],
+    [4, "Qu'est-ce qu'une grandeur extensive ? Cite des exemples.", "Une grandeur qui dépend de l'étendue du système : elle est proportionnelle à la quantité de matière et définie pour l'ensemble du système.\nEx : quantité de matière, volume, masse, énergie."],
+    [4, "Propriété d'une grandeur extensive quand on réunit deux systèmes ?", "Elle est additive.\nEx : deux systèmes de masses m1 et m2 donnent, réunis, un système de masse m1 + m2."],
+    [[3, 4], "Intensive ou extensive : masse, température, volume, pression, quantité de matière, masse volumique, fraction molaire ?", "Extensives : masse, volume, quantité de matière.\nIntensives : température, pression, masse volumique, fraction molaire."],
     // savoir 5 : équation d'état du gaz parfait
-    [C1, "Équation d'état du gaz parfait, avec les unités S.I. ?", "pV = nRT\np : pression en Pa\nV : volume en m^3\nn : quantité de matière en mol\nR : constante du gaz parfait, 8,31 J·mol^-1·K^-1\nT : température en K"],
-    [C1, "Qu'est-ce qu'une équation d'état ? Quand peut-on utiliser le modèle du gaz parfait ?", "Une relation qui lie des variables d'état qui ne sont pas indépendantes (ex : p, V, n et T).\nLe gaz parfait décrit bien les gaz réels à basse pression. À haute pression, on utilise d'autres équations (van der Waals, viriel…)."],
-    [C1, "Conversions à connaître pour pV = nRT : température, bar, atm, litre, Pa·m^3 ?", "T (K) = θ (°C) + 273,15 ≈ θ (°C) + 273\n1 bar = 10^5 Pa ; 1 atm = 1,01325·10^5 Pa\n1 L = 10^-3 m^3\nPa·m^3 = J (1 Pa = 1 N/m^2, donc Pa·m^3 = N·m = J)"],
+    [5, "Équation d'état du gaz parfait, avec les unités S.I. ?", "pV = nRT\np : pression en Pa\nV : volume en m^3\nn : quantité de matière en mol\nR : constante du gaz parfait, 8,31 J·mol^-1·K^-1\nT : température en K"],
+    [5, "Qu'est-ce qu'une équation d'état ? Quand peut-on utiliser le modèle du gaz parfait ?", "Une relation qui lie des variables d'état qui ne sont pas indépendantes (ex : p, V, n et T).\nLe gaz parfait décrit bien les gaz réels à basse pression. À haute pression, on utilise d'autres équations (van der Waals, viriel…)."],
+    [5, "Conversions à connaître pour pV = nRT : température, bar, atm, litre, Pa·m^3 ?", "T (K) = θ (°C) + 273,15 ≈ θ (°C) + 273\n1 bar = 10^5 Pa ; 1 atm = 1,01325·10^5 Pa\n1 L = 10^-3 m^3\nPa·m^3 = J (1 Pa = 1 N/m^2, donc Pa·m^3 = N·m = J)"],
     // savoir 6 : fonction d'état
-    [C1, "Qu'est-ce qu'une fonction d'état ? Exemples ?", "Une grandeur X dont la variation entre deux états 1 et 2 ne dépend pas du chemin suivi, seulement des valeurs de X dans l'état 1 et dans l'état 2 :\nΔX_{1→2} = X2 − X1\nEx : énergie, énergie interne, enthalpie, entropie, enthalpie libre.\nLa chaleur et le travail n'en sont pas."],
+    [6, "Qu'est-ce qu'une fonction d'état ? Exemples ?", "Une grandeur X dont la variation entre deux états 1 et 2 ne dépend pas du chemin suivi, seulement des valeurs de X dans l'état 1 et dans l'état 2 :\nΔX_{1→2} = X2 − X1\nEx : énergie, énergie interne, enthalpie, entropie, enthalpie libre.\nLa chaleur et le travail n'en sont pas."],
     // savoir 7 : transformations élémentaire et finie
-    [C1, "Transformation élémentaire : définition et notation de la variation d'une variable d'état X ?", "Une transformation est l'évolution du système d'un état initial vers un état final.\nÉlémentaire : les deux états sont très proches.\nVariation notée dX (notation différentielle : dT, dV, dp, dn…)."],
-    [C1, "Transformation finie : définition et notation de la variation d'une variable d'état X ?", "Une transformation est l'évolution du système d'un état initial vers un état final.\nFinie : les deux états sont éloignés.\nVariation notée ΔX = X_f − X_i."],
+    [7, "Transformation élémentaire : définition et notation de la variation d'une variable d'état X ?", "Une transformation est l'évolution du système d'un état initial vers un état final.\nÉlémentaire : les deux états sont très proches.\nVariation notée dX (notation différentielle : dT, dV, dp, dn…)."],
+    [7, "Transformation finie : définition et notation de la variation d'une variable d'état X ?", "Une transformation est l'évolution du système d'un état initial vers un état final.\nFinie : les deux états sont éloignés.\nVariation notée ΔX = X_f − X_i."],
     // savoir 8 : isobare, isotherme, isochore, adiabatique
-    [C1, "Qu'est-ce qu'une transformation isobare ?", "Une transformation qui s'effectue à pression constante."],
-    [C1, "Qu'est-ce qu'une transformation isotherme ?", "Une transformation qui s'effectue à température constante : la température du système reste constante."],
-    [C1, "Qu'est-ce qu'une transformation isochore ?", "Une transformation qui s'effectue à volume constant."],
-    [C1, "Qu'est-ce qu'une transformation adiabatique ?", "Une transformation qui s'effectue sans échange de chaleur avec le milieu extérieur."],
-    [C1, "Isotherme ou monotherme : quelle différence ?", "Isotherme : la température du système reste constante.\nMonotherme : le milieu extérieur est à température constante.\nAstuce : iso- comme système, mono- comme milieu extérieur. Même idée pour monobare (pression du milieu extérieur constante)."],
-    [C1, "Quand un système est-il en équilibre ?", "Quand ses variables d'état n'évoluent pas dans le temps et qu'il n'échange ni matière ni énergie avec le milieu extérieur :\néquilibre thermique (T uniforme), mécanique (p uniforme) et chimique (composition uniforme), avec T = T_ext et p = p_ext."],
+    [8, "Qu'est-ce qu'une transformation isobare ?", "Une transformation qui s'effectue à pression constante."],
+    [8, "Qu'est-ce qu'une transformation isotherme ?", "Une transformation qui s'effectue à température constante : la température du système reste constante."],
+    [8, "Qu'est-ce qu'une transformation isochore ?", "Une transformation qui s'effectue à volume constant."],
+    [8, "Qu'est-ce qu'une transformation adiabatique ?", "Une transformation qui s'effectue sans échange de chaleur avec le milieu extérieur."],
+    [8, "Isotherme ou monotherme : quelle différence ?", "Isotherme : la température du système reste constante.\nMonotherme : le milieu extérieur est à température constante.\nAstuce : iso- comme système, mono- comme milieu extérieur. Même idée pour monobare (pression du milieu extérieur constante)."],
+    [HL, "Quand un système est-il en équilibre ?", "Quand ses variables d'état n'évoluent pas dans le temps et qu'il n'échange ni matière ni énergie avec le milieu extérieur :\néquilibre thermique (T uniforme), mécanique (p uniforme) et chimique (composition uniforme), avec T = T_ext et p = p_ext."],
     // savoirs 9 et 10 : transformations spontanée, réversible, irréversible
-    [C1, "Qu'est-ce qu'une transformation spontanée ?", "Elle se produit dans un seul sens, sans qu'un apport d'énergie soit nécessaire, et aboutit à un état d'équilibre.\nEx : un gaz qui se détend dans une enceinte vide mise en communication ; du chlorure de sodium qui se dissout dans l'eau."],
-    [C1, "Qu'est-ce qu'une transformation réversible ?", "Une transformation théorique : une suite d'états d'équilibre infiniment proches.\nElle suit un chemin parfaitement connu, qui peut être parcouru dans les deux sens."],
-    [C1, "Qu'est-ce qu'une transformation irréversible ? Les transformations réelles le sont-elles ?", "Une transformation non réversible : elle suit un chemin non connu et s'effectue dans un seul sens.\nToutes les transformations réelles sont irréversibles."],
-    [C1, "Pourquoi imaginer un chemin réversible pour calculer la variation d'une fonction d'état lors d'une transformation réelle ?", "La variation d'une fonction d'état ne dépend que des états initial et final. On peut donc la calculer sur un chemin réversible entre les mêmes états, où les valeurs des variables d'état sont connues (voir chapitre 2)."],
+    [9, "Qu'est-ce qu'une transformation spontanée ?", "Elle se produit dans un seul sens, sans qu'un apport d'énergie soit nécessaire, et aboutit à un état d'équilibre.\nEx : un gaz qui se détend dans une enceinte vide mise en communication ; du chlorure de sodium qui se dissout dans l'eau."],
+    [10, "Qu'est-ce qu'une transformation réversible ?", "Une transformation théorique : une suite d'états d'équilibre infiniment proches.\nElle suit un chemin parfaitement connu, qui peut être parcouru dans les deux sens."],
+    [10, "Qu'est-ce qu'une transformation irréversible ? Les transformations réelles le sont-elles ?", "Une transformation non réversible : elle suit un chemin non connu et s'effectue dans un seul sens.\nToutes les transformations réelles sont irréversibles."],
+    [[6, 10], "Pourquoi imaginer un chemin réversible pour calculer la variation d'une fonction d'état lors d'une transformation réelle ?", "La variation d'une fonction d'état ne dépend que des états initial et final. On peut donc la calculer sur un chemin réversible entre les mêmes états, où les valeurs des variables d'état sont connues (voir chapitre 2)."],
     // savoir 11 : axiome de bilan, grandeur conservative
-    [C1, "Énonce l'axiome de bilan d'une grandeur extensive X.", "Transformation finie : ΔX = X_e + X_i\nTransformation élémentaire : dX = δ_{e}X + δ_{i}X\nX_e : terme d'échange avec le milieu extérieur.\nX_i : terme interne, nul, > 0 (création interne de X) ou < 0 (destruction interne de X)."],
-    [C1, "Qu'est-ce qu'une grandeur conservative ? Exemples ?", "Une grandeur extensive sans création ni destruction interne : X_i = 0, donc ΔX = X_e.\nEx : la masse, la charge. La quantité de matière n'est pas conservative."],
+    [11, "Énonce l'axiome de bilan d'une grandeur extensive X.", "Transformation finie : ΔX = X_e + X_i\nTransformation élémentaire : dX = δ_{e}X + δ_{i}X\nX_e : terme d'échange avec le milieu extérieur.\nX_i : terme interne, nul, > 0 (création interne de X) ou < 0 (destruction interne de X)."],
+    [11, "Qu'est-ce qu'une grandeur conservative ? Exemples ?", "Une grandeur extensive sans création ni destruction interne : X_i = 0, donc ΔX = X_e.\nEx : la masse, la charge. La quantité de matière n'est pas conservative."],
     // savoir 12 : propriétés de l'énergie
-    [C1, "Quelles sont les propriétés de l'énergie ?", "Symbole E, s'exprime en J.\nGrandeur extensive.\nGrandeur conservative : E_i = 0 donc ΔE = E_e (elle ne varie que par des échanges avec le milieu extérieur).\nFonction d'état."],
-    [C1, "L'énergie peut-elle être créée ou détruite ?", "Non : elle change simplement de forme lors des échanges entre un système et son milieu extérieur (moteur électrique : électrique → mécanique ; radiateur : électrique → thermique ; cellule photovoltaïque : solaire → électrique).\nC'est la base du premier principe (chapitre 2)."],
+    [12, "Quelles sont les propriétés de l'énergie ?", "Symbole E, s'exprime en J.\nGrandeur extensive.\nGrandeur conservative : E_i = 0 donc ΔE = E_e (elle ne varie que par des échanges avec le milieu extérieur).\nFonction d'état."],
+    [12, "L'énergie peut-elle être créée ou détruite ?", "Non : elle change simplement de forme lors des échanges entre un système et son milieu extérieur (moteur électrique : électrique → mécanique ; radiateur : électrique → thermique ; cellule photovoltaïque : solaire → électrique).\nC'est la base du premier principe (chapitre 2)."],
     // savoir 13 : chaleur et travail
-    [C1, "Quels sont les deux modes d'échange de l'énergie (nom et symbole) ?", "La chaleur Q et le travail W, exprimés en J.\nCe sont des grandeurs de transfert (ou d'échange) : elles traduisent la transformation d'une forme d'énergie en une autre."],
-    [C1, "Q et W sont-ils des fonctions d'état ? Comment les note-t-on pour une transformation élémentaire ?", "En général non : leurs valeurs dépendent du chemin suivi par la transformation.\nTransformation élémentaire : δQ et δW (et non dQ, dW)."],
-    [C1, "« La chaleur d'un système » : cette expression a-t-elle un sens ?", "Non. « L'énergie d'un système » a un sens, mais pas « la chaleur d'un système » ni « le travail d'un système » : Q et W sont des échanges, pas des grandeurs que le système possède."],
+    [13, "Quels sont les deux modes d'échange de l'énergie (nom et symbole) ?", "La chaleur Q et le travail W, exprimés en J.\nCe sont des grandeurs de transfert (ou d'échange) : elles traduisent la transformation d'une forme d'énergie en une autre."],
+    [13, "Q et W sont-ils des fonctions d'état ? Comment les note-t-on pour une transformation élémentaire ?", "En général non : leurs valeurs dépendent du chemin suivi par la transformation.\nTransformation élémentaire : δQ et δW (et non dQ, dW)."],
+    [13, "« La chaleur d'un système » : cette expression a-t-elle un sens ?", "Non. « L'énergie d'un système » a un sens, mais pas « la chaleur d'un système » ni « le travail d'un système » : Q et W sont des échanges, pas des grandeurs que le système possède."],
     // savoir 14 : conventions de signe
-    [C1, "Convention de signe pour les échanges d'énergie ?", "Ce qui est reçu (gagné, absorbé) par le système est compté positivement.\nCe qui est fourni (cédé, libéré) par le système est compté négativement."],
-    [C1, "Le système fournit du travail et de la chaleur : signes de W et Q ?", "W < 0 et Q < 0.\nExemple du cours : détente non adiabatique d'un gaz."],
-    [C1, "Le système reçoit du travail et de la chaleur : signes de W et Q ?", "W > 0 et Q > 0.\nExemple du cours : compression non adiabatique d'un gaz."],
-    [C1, "Le système reçoit du travail et fournit de la chaleur : signes de W et Q ?", "W > 0 et Q < 0.\nExemple du cours : système de freinage."],
-    [C1, "Le système fournit du travail et reçoit de la chaleur : signes de W et Q ?", "W < 0 et Q > 0.\nExemple du cours : moteur automobile."],
+    [14, "Convention de signe pour les échanges d'énergie ?", "Ce qui est reçu (gagné, absorbé) par le système est compté positivement.\nCe qui est fourni (cédé, libéré) par le système est compté négativement."],
+    [14, "Le système fournit du travail et de la chaleur : signes de W et Q ?", "W < 0 et Q < 0.\nExemple du cours : détente non adiabatique d'un gaz."],
+    [14, "Le système reçoit du travail et de la chaleur : signes de W et Q ?", "W > 0 et Q > 0.\nExemple du cours : compression non adiabatique d'un gaz."],
+    [14, "Le système reçoit du travail et fournit de la chaleur : signes de W et Q ?", "W > 0 et Q < 0.\nExemple du cours : système de freinage."],
+    [14, "Le système fournit du travail et reçoit de la chaleur : signes de W et Q ?", "W < 0 et Q > 0.\nExemple du cours : moteur automobile."],
     // savoir 15 : chaleur sensible et chaleur latente
-    [C1, "Quels sont les deux types de chaleur échangée ?", "La chaleur sensible : liée à un changement de température, donc détectable au toucher.\nLa chaleur latente (du latin latere, caché) : liée à un changement d'état physique d'un corps pur, qui se fait à température constante, donc pas détectable au toucher."],
+    [15, "Quels sont les deux types de chaleur échangée ?", "La chaleur sensible : liée à un changement de température, donc détectable au toucher.\nLa chaleur latente (du latin latere, caché) : liée à un changement d'état physique d'un corps pur, qui se fait à température constante, donc pas détectable au toucher."],
     // savoir 16 : partie d'un système
-    [C1, "Chaleur échangée lors d'un changement de température isobare d'une partie d'un système (transformation finie) ?", "Q = C·(T_f − T_i), avec C supposée indépendante de T\nC : capacité calorifique de la partie du système, en J·K^-1 (ou J·°C^-1)\nT_f, T_i : températures finale et initiale (°C ou K)\nÉlémentaire : δQ = C·dT"],
-    [C1, "Que représente la capacité calorifique C d'une partie d'un système ? Exemples de parties ?", "La chaleur nécessaire pour élever de 1 K (ou 1 °C) la température de cette partie, sous une pression donnée.\nEx : l'enceinte d'un calorimètre et ses accessoires (thermomètre, agitateur), une bombe calorimétrique, l'enceinte d'un piston, la paroi d'un réacteur."],
+    [16, "Chaleur échangée lors d'un changement de température isobare d'une partie d'un système (transformation finie) ?", "Q = C·(T_f − T_i), avec C supposée indépendante de T\nC : capacité calorifique de la partie du système, en J·K^-1 (ou J·°C^-1)\nT_f, T_i : températures finale et initiale (°C ou K)\nÉlémentaire : δQ = C·dT"],
+    [16, "Que représente la capacité calorifique C d'une partie d'un système ? Exemples de parties ?", "La chaleur nécessaire pour élever de 1 K (ou 1 °C) la température de cette partie, sous une pression donnée.\nEx : l'enceinte d'un calorimètre et ses accessoires (thermomètre, agitateur), une bombe calorimétrique, l'enceinte d'un piston, la paroi d'un réacteur."],
     // savoir 17 : corps pur
-    [C1, "Chaleur échangée lors d'un changement de température isobare d'une quantité n de corps pur (transformation finie) ?", "Q = n·C_p·(T_f − T_i), avec C_p supposée indépendante de T\nn : quantité de matière en mol\nC_p : capacité calorifique molaire à pression constante, en J·K^-1·mol^-1 (ou J·°C^-1·mol^-1)\nÉlémentaire : δQ = n·C_p·dT"],
-    [C1, "Chaleur échangée lors d'un changement de température isobare d'une masse m de corps pur (transformation finie) ?", "Q = m·c_p·(T_f − T_i), avec c_p supposée indépendante de T\nm : masse en kg\nc_p : capacité calorifique massique à pression constante, en J·K^-1·kg^-1 (ou J·°C^-1·kg^-1 ; aussi J·K^-1·g^-1)\nÉlémentaire : δQ = m·c_p·dT"],
-    [C1, "Que représentent C_p et c_p ? Que signifie l'indice p ?", "C_p : chaleur nécessaire pour élever de 1 K (ou 1 °C) la température de 1 mol du corps pur, sous une pression donnée.\nc_p : la même chose pour 1 kg.\nL'indice p : l'échange de chaleur se fait à pression constante.\nC_p et c_p dépendent de l'état physique du corps pur et de la température."],
-    [C1, "Comment calculer Q quand C_p varie avec la température ?", "Sur un petit intervalle de température : C_p constante (ou valeur moyenne).\nSur un grand intervalle : C_p = a + b·T (ou a + b·T + c·T^2), avec des paramètres propres à chaque état physique, et on intègre :\nQ = n·[a·T + b·T^2/2 (+ c·T^3/3)] entre T_i et T_f"],
-    [C1, "Exercice : chaleur échangée par 100 g d'eau liquide chauffée de 25 °C à 60 °C sous 1 bar ? (c_p = 4,18 J·g^-1·K^-1)", "Q = m·c_p·(T_f − T_i) = 100 × 4,18 × (60 − 25) = 1,46·10^4 J\nQ > 0 : chaleur reçue par le système.\n(c_p est en J·g^-1·K^-1, donc m en g ; un écart de 35 °C vaut 35 K.)"],
+    [17, "Chaleur échangée lors d'un changement de température isobare d'une quantité n de corps pur (transformation finie) ?", "Q = n·C_p·(T_f − T_i), avec C_p supposée indépendante de T\nn : quantité de matière en mol\nC_p : capacité calorifique molaire à pression constante, en J·K^-1·mol^-1 (ou J·°C^-1·mol^-1)\nÉlémentaire : δQ = n·C_p·dT"],
+    [17, "Chaleur échangée lors d'un changement de température isobare d'une masse m de corps pur (transformation finie) ?", "Q = m·c_p·(T_f − T_i), avec c_p supposée indépendante de T\nm : masse en kg\nc_p : capacité calorifique massique à pression constante, en J·K^-1·kg^-1 (ou J·°C^-1·kg^-1 ; aussi J·K^-1·g^-1)\nÉlémentaire : δQ = m·c_p·dT"],
+    [17, "Que représentent C_p et c_p ? Que signifie l'indice p ?", "C_p : chaleur nécessaire pour élever de 1 K (ou 1 °C) la température de 1 mol du corps pur, sous une pression donnée.\nc_p : la même chose pour 1 kg.\nL'indice p : l'échange de chaleur se fait à pression constante.\nC_p et c_p dépendent de l'état physique du corps pur et de la température."],
+    [17, "Comment calculer Q quand C_p varie avec la température ?", "Sur un petit intervalle de température : C_p constante (ou valeur moyenne).\nSur un grand intervalle : C_p = a + b·T (ou a + b·T + c·T^2), avec des paramètres propres à chaque état physique, et on intègre :\nQ = n·[a·T + b·T^2/2 (+ c·T^3/3)] entre T_i et T_f"],
+    [17, "Exercice : chaleur échangée par 100 g d'eau liquide chauffée de 25 °C à 60 °C sous 1 bar ? (c_p = 4,18 J·g^-1·K^-1)", "Q = m·c_p·(T_f − T_i) = 100 × 4,18 × (60 − 25) = 1,46·10^4 J\nQ > 0 : chaleur reçue par le système.\n(c_p est en J·g^-1·K^-1, donc m en g ; un écart de 35 °C vaut 35 K.)"],
     // savoir 18 : changements d'état physique
-    [C1, "Qu'est-ce qui caractérise un changement d'état physique d'un corps pur ?", "Il se fait à température constante, caractéristique du corps pur sous une pression donnée : la température de changement d'état physique, notée T_ce.\nEx : sous 1 atm, l'eau se solidifie à 0 °C et se vaporise à 100 °C."],
-    [C1, Q_CE, "Fusion : solide → liquide.\nElle absorbe de la chaleur : L_fus > 0.", etats("fusion"), etats("fusion", true)],
-    [C1, Q_CE, "Vaporisation : liquide → gaz.\nElle absorbe de la chaleur : L_vap > 0.", etats("vaporisation"), etats("vaporisation", true)],
-    [C1, Q_CE, "Sublimation : solide → gaz, directement.\nElle absorbe de la chaleur : L_sub > 0.", etats("sublimation"), etats("sublimation", true)],
-    [C1, Q_CE, "Solidification : liquide → solide.\nElle libère de la chaleur : L_sol = −L_fus < 0.", etats("solidification"), etats("solidification", true)],
-    [C1, Q_CE, "Liquéfaction (ou condensation liquide) : gaz → liquide.\nElle libère de la chaleur : L_liq = −L_vap < 0.", etats("liquefaction"), etats("liquefaction", true)],
-    [C1, Q_CE, "Condensation solide : gaz → solide, directement.\nElle libère de la chaleur : L_cds = −L_sub < 0.", etats("condensation"), etats("condensation", true)],
+    [18, "Qu'est-ce qui caractérise un changement d'état physique d'un corps pur ?", "Il se fait à température constante, caractéristique du corps pur sous une pression donnée : la température de changement d'état physique, notée T_ce.\nEx : sous 1 atm, l'eau se solidifie à 0 °C et se vaporise à 100 °C."],
+    [18, Q_CE, "Fusion : solide → liquide.\nElle absorbe de la chaleur : L_fus > 0.", etats("fusion"), etats("fusion", true)],
+    [18, Q_CE, "Vaporisation : liquide → gaz.\nElle absorbe de la chaleur : L_vap > 0.", etats("vaporisation"), etats("vaporisation", true)],
+    [18, Q_CE, "Sublimation : solide → gaz, directement.\nElle absorbe de la chaleur : L_sub > 0.", etats("sublimation"), etats("sublimation", true)],
+    [18, Q_CE, "Solidification : liquide → solide.\nElle libère de la chaleur : L_sol = −L_fus < 0.", etats("solidification"), etats("solidification", true)],
+    [18, Q_CE, "Liquéfaction (ou condensation liquide) : gaz → liquide.\nElle libère de la chaleur : L_liq = −L_vap < 0.", etats("liquefaction"), etats("liquefaction", true)],
+    [18, Q_CE, "Condensation solide : gaz → solide, directement.\nElle libère de la chaleur : L_cds = −L_sub < 0.", etats("condensation"), etats("condensation", true)],
     // savoirs 19, 20 et 21 : chaleurs latentes
-    [C1, "Chaleur échangée lors du changement d'état physique d'une quantité n ou d'une masse m de corps pur ?", "Q = n·L_ce ou Q = m·ℓ_ce\nn en mol ; m en kg\nL_ce : chaleur latente molaire de changement d'état physique, en J·mol^-1\nℓ_ce : chaleur latente massique de changement d'état physique, en J·kg^-1"],
-    [C1, "Que représentent L_ce et ℓ_ce ? Quel est leur autre nom ?", "La chaleur fournie ou reçue lors du changement d'état physique de 1 mol (L_ce) ou de 1 kg (ℓ_ce) du corps pur, à la température T_ce, sous une pression donnée.\nAutre nom : enthalpie de changement d'état physique (chapitre 2)."],
-    [C1, "Signe des chaleurs latentes de fusion, vaporisation et sublimation ? Pourquoi ?", "Positif : L_fus, L_vap, L_sub > 0 (de même ℓ_fus, ℓ_vap, ℓ_sub > 0).\nRompre les liaisons intermoléculaires nécessite un apport de chaleur."],
-    [C1, "Signe des chaleurs latentes de solidification, liquéfaction et condensation solide ? Pourquoi ?", "Négatif : L_sol, L_liq, L_cds < 0 (de même ℓ_sol, ℓ_liq, ℓ_cds < 0).\nLa formation des liaisons intermoléculaires libère de la chaleur."],
-    [C1, "Relation entre les chaleurs latentes de deux changements d'état physique « opposés » ?", "Elles sont de signes opposés :\nL_sol = −L_fus ; ℓ_sol = −ℓ_fus\nL_liq = −L_vap ; ℓ_liq = −ℓ_vap\nL_cds = −L_sub ; ℓ_cds = −ℓ_sub"],
-    [C1, "Exercice : chaleur échangée quand 180 g d'eau liquide à 0 °C deviennent de la glace à 0 °C sous 1 bar ? (M = 18,0 g·mol^-1 ; L_fus = 6,0 kJ·mol^-1)", "La solidification est l'opposée de la fusion : Q = n·L_sol = −(m/M)·L_fus\nQ = −(180/18,0) × 6,0·10^3 = −6,0·10^4 J\nQ < 0 : chaleur cédée par le système."],
+    [19, "Chaleur échangée lors du changement d'état physique d'une quantité n ou d'une masse m de corps pur ?", "Q = n·L_ce ou Q = m·ℓ_ce\nn en mol ; m en kg\nL_ce : chaleur latente molaire de changement d'état physique, en J·mol^-1\nℓ_ce : chaleur latente massique de changement d'état physique, en J·kg^-1"],
+    [19, "Que représentent L_ce et ℓ_ce ? Quel est leur autre nom ?", "La chaleur fournie ou reçue lors du changement d'état physique de 1 mol (L_ce) ou de 1 kg (ℓ_ce) du corps pur, à la température T_ce, sous une pression donnée.\nAutre nom : enthalpie de changement d'état physique (chapitre 2)."],
+    [20, "Signe des chaleurs latentes de fusion, vaporisation et sublimation ? Pourquoi ?", "Positif : L_fus, L_vap, L_sub > 0 (de même ℓ_fus, ℓ_vap, ℓ_sub > 0).\nRompre les liaisons intermoléculaires nécessite un apport de chaleur."],
+    [20, "Signe des chaleurs latentes de solidification, liquéfaction et condensation solide ? Pourquoi ?", "Négatif : L_sol, L_liq, L_cds < 0 (de même ℓ_sol, ℓ_liq, ℓ_cds < 0).\nLa formation des liaisons intermoléculaires libère de la chaleur."],
+    [21, "Relation entre les chaleurs latentes de deux changements d'état physique « opposés » ?", "Elles sont de signes opposés :\nL_sol = −L_fus ; ℓ_sol = −ℓ_fus\nL_liq = −L_vap ; ℓ_liq = −ℓ_vap\nL_cds = −L_sub ; ℓ_cds = −ℓ_sub"],
+    [[19, 21], "Exercice : chaleur échangée quand 180 g d'eau liquide à 0 °C deviennent de la glace à 0 °C sous 1 bar ? (M = 18,0 g·mol^-1 ; L_fus = 6,0 kJ·mol^-1)", "La solidification est l'opposée de la fusion : Q = n·L_sol = −(m/M)·L_fus\nQ = −(180/18,0) × 6,0·10^3 = −6,0·10^4 J\nQ < 0 : chaleur cédée par le système."],
     // savoirs 22 et 23 : travail mécanique
-    [C1, "Qu'est-ce que le travail W ?", "C'est toujours le travail d'une force (W pour work) : travail mécanique de la force de pesanteur ou de la force de pression extérieure, travail électrique de la force électrostatique…"],
-    [C1, "Travail mécanique de la force de pesanteur (transformation finie) ?", "W_mec = m·g·(h_f − h_i)\nW_mec : travail mécanique en J\nm : masse du système en kg\ng : accélération de la pesanteur en m·s^-2\nh_f, h_i : hauteurs finale et initiale du système en m"],
-    [C1, "Travail mécanique de la force de pression extérieure, à p_ext constante (transformation finie) ?", "W_mec = −p_ext·(V_f − V_i)\nW_mec en J ; p_ext : pression exercée par le milieu extérieur sur le système, en Pa ; V_f, V_i : volumes final et initial en m^3\n(On intègre δW = −p_ext·dV de l'état i à l'état f.)"],
-    [C1, "Travail mécanique de la force de pression extérieure pour une transformation élémentaire ?", "δW_mec = −p_ext·dV\n(d pour la variation du volume, une variable d'état ; δ pour le travail, qui n'est pas une fonction d'état.)"],
-    [C1, "Pourquoi un signe « − » dans W_mec = −p_ext·(V_f − V_i) ?", "À cause de la convention de signe :\ndétente : V_f > V_i donc W_mec < 0, le système fournit du travail ;\ncompression : V_f < V_i donc W_mec > 0, le système reçoit du travail."],
-    [C1, "Exercice : travail échangé quand l'air d'un piston passe de 1,0 L à 2,0 L sous p_ext = 1,0 bar ?", "W_mec = −p_ext·(V_f − V_i) = −1,0·10^5 × (2,0 − 1,0)·10^-3 = −1,0·10^2 J\nW_mec < 0 : travail cédé par le système (détente).\nConvertir : 1 bar = 10^5 Pa ; 1 L = 10^-3 m^3."],
-  ].map(([ch, q, a, ...img]) => [ch, insec(q), insec(a), ...img]) },
+    [HL, "Qu'est-ce que le travail W ?", "C'est toujours le travail d'une force (W pour work) : travail mécanique de la force de pesanteur ou de la force de pression extérieure, travail électrique de la force électrostatique…"],
+    [22, "Travail mécanique de la force de pesanteur (transformation finie) ?", "W_mec = m·g·(h_f − h_i)\nW_mec : travail mécanique en J\nm : masse du système en kg\ng : accélération de la pesanteur en m·s^-2\nh_f, h_i : hauteurs finale et initiale du système en m"],
+    [23, "Travail mécanique de la force de pression extérieure, à p_ext constante (transformation finie) ?", "W_mec = −p_ext·(V_f − V_i)\nW_mec en J ; p_ext : pression exercée par le milieu extérieur sur le système, en Pa ; V_f, V_i : volumes final et initial en m^3\n(On intègre δW = −p_ext·dV de l'état i à l'état f.)"],
+    [23, "Travail mécanique de la force de pression extérieure pour une transformation élémentaire ?", "δW_mec = −p_ext·dV\n(d pour la variation du volume, une variable d'état ; δ pour le travail, qui n'est pas une fonction d'état.)"],
+    [[14, 23], "Pourquoi un signe « − » dans W_mec = −p_ext·(V_f − V_i) ?", "À cause de la convention de signe :\ndétente : V_f > V_i donc W_mec < 0, le système fournit du travail ;\ncompression : V_f < V_i donc W_mec > 0, le système reçoit du travail."],
+    [23, "Exercice : travail échangé quand l'air d'un piston passe de 1,0 L à 2,0 L sous p_ext = 1,0 bar ?", "W_mec = −p_ext·(V_f − V_i) = −1,0·10^5 × (2,0 − 1,0)·10^-3 = −1,0·10^2 J\nW_mec < 0 : travail cédé par le système (détente).\nConvertir : 1 bar = 10^5 Pa ; 1 L = 10^-3 m^3."],
+  ]) },
 ];
 
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
@@ -1033,7 +1049,7 @@ async function importFile(file){
     if (!j || !Array.isArray(j.cards)) throw 0;
     const now = Date.now();
     const incoming = j.cards.filter(c => c && typeof c === "object" && (c.q || c.qImg) && (c.a || c.aImg)).map(c => ({
-      id: String(c.id || uid()), ...(c.mat ? { mat: String(c.mat) } : {}), ...(c.part ? { part: String(c.part) } : {}), chap: String(c.chap || "Sans chapitre"), q: String(c.q || ""), a: String(c.a || ""),
+      id: String(c.id || uid()), ...(c.mat ? { mat: String(c.mat) } : {}), ...(c.part ? { part: String(c.part) } : {}), ...(c.savoir != null ? { savoir: String(c.savoir) } : {}), chap: String(c.chap || "Sans chapitre"), q: String(c.q || ""), a: String(c.a || ""),
       qImg: cleanImg(c.qImg), aImg: cleanImg(c.aImg), box: Math.max(0, Math.min(4, c.box|0)), ok: c.ok|0, ko: c.ko|0, t: now }));
     const ids = new Set(incoming.map(c => c.id)), keys = new Set(incoming.map(c => c.q + "|" + c.a));
     state.cards.filter(c => !ids.has(c.id) && keys.has(c.q + "|" + c.a)).forEach(c => { state.deleted[c.id] = now - 1; });
@@ -1050,6 +1066,17 @@ const partOf = c => c.part || "";
 const chapOf = c => c.chap || "Sans chapitre";
 // où se range la carte, affiché en haut de la carte : « S3 · Chapitre 1 », ou le chapitre seul
 const lieu = c => (partOf(c) ? partOf(c) + " · " : "") + chapOf(c);
+// savoir exigible travaillé par la carte : celui donné dans le formulaire, sinon celui du paquet par défaut
+const savoirOf = c => (c.savoir != null ? String(c.savoir) : SAVOIR_DE.get(c.q + "|" + c.a) || "").trim();
+// « 17 » -> « Savoir 17 » ; « 3, 4 » -> « Savoirs 3 et 4 » ; un autre texte (« hors liste ») s'affiche tel quel
+function savoirTxt(s){
+  if (!s) return "";
+  const n = s.split(/\s*(?:[,;/]|\bet\b|\s)\s*/).filter(Boolean);
+  if (!n.every(x => /^\d+$/.test(x))) return s[0].toUpperCase() + s.slice(1);
+  return n.length > 1 ? "Savoirs " + n.slice(0, -1).join(", ") + " et " + n[n.length - 1] : "Savoir " + n[0];
+}
+// pastille du savoir, après le lieu en haut de la carte et après la question dans la liste
+const savoirTag = c => { const t = savoirTxt(savoirOf(c)); return t ? ` <span class="sv">${esc(t)}</span>` : ""; };
 // les matières fixes d'abord, puis celles venues d'un fichier importé
 const matieres = extra => [...new Set([...MATIERES, ...state.cards.map(matOf), ...(extra ? [extra] : [])])];
 const chapters = () => [...new Set(state.cards.map(chapOf))];
@@ -1156,8 +1183,8 @@ function renderSession(){
     <div class="row"><span class="hint">${s.i+1} / ${s.ids.length}</span><button class="ghost" id="quit">Arrêter</button></div>
     <div class="progress"><i style="width:${(s.i/s.ids.length)*100}%"></i></div>
     <div class="stage"><button class="card ${s.flipped ? "flipped" : ""}" id="card" aria-label="Retourner la carte">
-      <div class="face front"><div class="meta"><span>${esc(lieu(c))}</span><span>${intro ? "Introduction" : LEVELS[c.box|0]}</span></div>${faceBody(c.q, c.qImg)}<div class="foot">${intro ? "Touche pour lire l'explication" : "Touche pour voir la réponse"}</div></div>
-      <div class="face back${intro ? " intro" : ""}"><div class="meta"><span>${intro ? "À savoir" : "Réponse"}</span><span>${esc(lieu(c))}</span></div>${faceBody(c.a, c.aImg)}<div class="foot">${intro ? "Place aux fiches de chaque groupe" : "Tu la savais ?"}</div></div>
+      <div class="face front"><div class="meta"><span>${esc(lieu(c))}${savoirTag(c)}</span><span>${intro ? "Introduction" : LEVELS[c.box|0]}</span></div>${faceBody(c.q, c.qImg)}<div class="foot">${intro ? "Touche pour lire l'explication" : "Touche pour voir la réponse"}</div></div>
+      <div class="face back${intro ? " intro" : ""}"><div class="meta"><span>${intro ? "À savoir" : "Réponse"}</span><span>${esc(lieu(c))}${savoirTag(c)}</span></div>${faceBody(c.a, c.aImg)}<div class="foot">${intro ? "Place aux fiches de chaque groupe" : "Tu la savais ?"}</div></div>
     </button></div>
     ${s.flipped ? (intro ? `<button class="primary" id="next">Compris, on continue</button>` : `<div class="grade"><button class="ko" id="ko">Pas su</button><button class="okb" id="ok">Su</button></div>`) : `<button class="primary" id="flip">${intro ? "Voir l'explication" : "Voir la réponse"}</button>`}
   </div>`;
@@ -1165,7 +1192,7 @@ function renderSession(){
 
 function renderList(){
   if (!state.cards.length) return `<div class="empty">Aucune carte.<br><br><div class="form-actions"><button class="primary" id="add">Nouvelle carte</button><button class="ghost" id="examples">Ajouter le paquet de départ</button></div></div>`;
-  const item = c => { const th = c.qImg || c.aImg; return `<button class="item${th ? " has-img" : ""}" data-edit="${c.id}"><span class="q">${chem(c.q || "(image)")}</span><span class="a">${chem((c.a || "(image)").split("\n")[0])}</span>${th ? imgTag(th, "thumb") : ""}<span class="lvl">${isIntro(c) ? "Intro" : LEVELS[c.box|0]}</span></button>`; };
+  const item = c => { const th = c.qImg || c.aImg; return `<button class="item${th ? " has-img" : ""}" data-edit="${c.id}"><span class="q">${chem(c.q || "(image)")}${savoirTag(c)}</span><span class="a">${chem((c.a || "(image)").split("\n")[0])}</span>${th ? imgTag(th, "thumb") : ""}<span class="lvl">${isIntro(c) ? "Intro" : LEVELS[c.box|0]}</span></button>`; };
   // rangées par matière, puis par partie et par chapitre ; les matières sans carte n'apparaissent pas ici
   const groups = matieres().map(m => {
     const mc = state.cards.filter(c => matOf(c) === m);
@@ -1196,6 +1223,7 @@ function renderForm(){
     <label>Matière<select id="f-mat">${matieres(c.mat).map(m => `<option${m === matOf(c) ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
     <label>Partie (facultatif)<input id="f-part" list="part-list" value="${esc(c.part || "")}" placeholder="ex : S3"><datalist id="part-list">${parts().map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>
     <label>Chapitre<input id="f-chap" list="chap-list" value="${esc(c.chap || "")}" placeholder="ex : Fonctions"><datalist id="chap-list">${chapters().map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>
+    <label>Savoir exigible (facultatif)<input id="f-savoir" value="${esc(savoirOf(c))}" placeholder="ex : 17, ou 3, 4 pour plusieurs"></label>
     <label>Question<textarea id="f-q" placeholder="ex : Quelle fonction est représentée ?">${esc(c.q || "")}</textarea></label>
     ${imgField("qImg", "Image de la question (optionnel)")}
     <label>Réponse<textarea id="f-a" placeholder="ex : Ester R–COO–R'">${esc(c.a || "")}</textarea></label>
@@ -1211,7 +1239,7 @@ function renderForm(){
 
 function syncForm(){
   if (!ui.editing || !document.getElementById("form")) return;
-  ui.editing.mat = $("#f-mat").value; ui.editing.part = $("#f-part").value; ui.editing.chap = $("#f-chap").value; ui.editing.q = $("#f-q").value; ui.editing.a = $("#f-a").value;
+  ui.editing.mat = $("#f-mat").value; ui.editing.part = $("#f-part").value; ui.editing.savoir = $("#f-savoir").value; ui.editing.chap = $("#f-chap").value; ui.editing.q = $("#f-q").value; ui.editing.a = $("#f-a").value;
 }
 
 function bind(){
@@ -1260,12 +1288,12 @@ function bind(){
   if (f) f.onsubmit = e => {
     e.preventDefault();
     if (ui.imgBusy) return;
-    const q = $("#f-q").value.trim(), a = $("#f-a").value.trim(), chap = $("#f-chap").value.trim() || "Sans chapitre", mat = $("#f-mat").value || DEFAULT_MAT, part = $("#f-part").value.trim();
+    const q = $("#f-q").value.trim(), a = $("#f-a").value.trim(), chap = $("#f-chap").value.trim() || "Sans chapitre", mat = $("#f-mat").value || DEFAULT_MAT, part = $("#f-part").value.trim(), savoir = $("#f-savoir").value.trim();
     const { qImg = "", aImg = "" } = ui.editing;
     if (!q && !qImg){ ui.imgErr = "Ajoute une question ou une image pour le recto."; syncForm(); render(); return; }
     if (!a && !aImg){ ui.imgErr = "Ajoute une réponse ou une image pour le verso."; syncForm(); render(); return; }
-    if (ui.editing.id){ Object.assign(state.cards.find(c => c.id === ui.editing.id), { mat, part, q, a, chap, qImg, aImg, t: Date.now() }); }
-    else state.cards.push({ id: uid(), mat, ...(part ? { part } : {}), chap, q, a, qImg, aImg, box: 0, ok: 0, ko: 0, t: Date.now() });
+    if (ui.editing.id){ Object.assign(state.cards.find(c => c.id === ui.editing.id), { mat, part, savoir, q, a, chap, qImg, aImg, t: Date.now() }); }
+    else state.cards.push({ id: uid(), mat, ...(part ? { part } : {}), ...(savoir ? { savoir } : {}), chap, q, a, qImg, aImg, box: 0, ok: 0, ko: 0, t: Date.now() });
     ui.lastMat = mat; ui.editing = null; ui.imgErr = ""; save(); render();
   };
 }
