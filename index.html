@@ -1315,8 +1315,225 @@ const THERMO_S3_C4 = [
   ]) },
 ];
 
+// ---------- paquet « Thermodynamique › S3 › Chapitre 5 : évolution et équilibre d'un système chimique » ----------
+// Même modèle que les chapitres 1 à 4 : chaque savoir exigible a au moins une carte, dans l'ordre de la liste,
+// plus les exercices d'application du cours avec leur correction complète. HL : notion du cours absente de la liste.
+// Le lot range ses cartes dans Thermodynamique, partie S3, chapitre « Chapitre 5 ».
+// Somme et produit de i = 1 à n écrits Σ_i et Π_i ; exposant entre accolades : a(A_i)^{ν(A_i)}.
+const C5 = "Chapitre 5";
+// pas de retour à la ligne entre « ° », une charge ou une accolade et la parenthèse qui suit : Δ_{r}G°(T), Ag^+(aq), Zn^{2+}(aq),
+// ni entre le t euphonique et le pronom : « modifie-t-il » se coupe seulement avant le t.
+// Un gluon invisible (U+2060) les attache, pour ce chapitre seulement : insec ne change pas, le texte des chapitres publiés non plus.
+const soude = t => t.replace(/([°+\-−}])\(/g, "$1\u2060(").replace(/-t-(?=(il|elle|on)\b)/g, "-t-\u2060");
+// schémas du chapitre 5, même code couleur : recto, ce qui est demandé en orange avec « ? » ; verso, la réponse en bleu.
+// évolution d'un système selon la valeur de Q comparée à celle de K : axe des Q avec trois états [x, Q, état, Δ_{r}G, sens de Q].
+// Recto : « ? » au-dessus de chaque état ; verso : signe de Δ_{r}G et sens d'évolution de Q, en bleu.
+const AXE_Q = [[78, "*Q*_1", "état 1", "Δ_{r}*G* < 0", 1], [172, "*Q*_3 = *K*", "état 3", "Δ_{r}*G* = 0", 0], [276, "*Q*_2", "état 2", "Δ_{r}*G* > 0", -1]];
+function axeQ(reveal = false){
+  let s = `<path d="M14 72H318M20 66V78" fill="none" stroke="${INK}" stroke-width="1.6"/><path d="M326 72l-9-4.5v9z" fill="${INK}"/>`
+    + txtF(20, 90, "0", { fs: 14 }) + txtF(326, 90, "*Q*", { fs: 15, gras: true });
+  AXE_Q.forEach(([x, q, etat, dG, sens]) => {
+    const xm = x + sens * 22;   // au-dessus de la flèche d'évolution (de l'état lui-même s'il n'évolue pas)
+    s += `<path d="M${x} 66V78" fill="none" stroke="${INK}" stroke-width="1.6"/>` + txtF(x, 90, q, { fs: 14 }) + txtF(x, 107, etat, { fs: 12, col: GRIS });
+    if (!reveal) { s += pastille(xm, 34); return; }
+    s += txtF(xm, 18, dG, { col: BLEU, gras: true })
+      + (sens ? fleche(x, 42, x + sens * 44, 42, BLEU) : txtF(x, 40, "pas d'évolution", { fs: 12, col: BLEU }));
+  });
+  if (reveal) s += txtF(172, 123, "état d'équilibre", { fs: 12, col: BLEU, gras: true });
+  return svgURL(340, 132, s);
+}
+// courbe G = f(ξ) à p et T constantes, réaction limitée : de R (ξ = 0) à P (ξ = ξ_max), minimum E en ξ = ξ_e.
+// Deux arcs de Bézier raccordés en E (tangente horizontale) ; M1 et M2 au milieu de chaque arc, avec leur tangente.
+// focus : "allure" et "E" (verso seul), "RP" (points R et P), "M1" et "M2" (pente en M), "std" (segment R°P°, hors liste).
+const GE_ARCS = [[[40, 84], [46, 134], [100, 160], [160, 160]], [[160, 160], [220, 160], [270, 124], [280, 54]]];
+function pointGE(i, col){
+  const [a, b, c, d] = GE_ARCS[i], t = .5;
+  const [x, y] = [0, 1].map(k => (1 - t) ** 3 * a[k] + 3 * (1 - t) ** 2 * t * b[k] + 3 * (1 - t) * t ** 2 * c[k] + t ** 3 * d[k]);
+  const [u, v] = [0, 1].map(k => (1 - t) ** 2 * (b[k] - a[k]) + 2 * (1 - t) * t * (c[k] - b[k]) + t ** 2 * (d[k] - c[k]));
+  const n = Math.hypot(u, v) / 32;   // tangente de 2 × 32 px : ses bouts se détachent de la courbe
+  return fleche(x - u / n, y - v / n, x + u / n, y + v / n, col, true, 2.4) + `<circle cx="${fx(x)}" cy="${fx(y)}" r="3.6" fill="${col}"/>`;
+}
+function courbeGE(focus, reveal = false){
+  const col = reveal ? BLEU : ACC, std = focus === "std", bleu = { col: BLEU, gras: true };
+  const pt = (x, y, c) => `<circle cx="${x}" cy="${y}" r="3.6" fill="${c}"/>`, nom = (x, y, t, c) => txtF(x, y, t, { fs: 14, col: c, gras: true });
+  const cRP = focus === "RP" ? col : INK, cE = focus === "E" ? BLEU : INK;
+  let s = reperes(40, 180, 306, 22)
+    + `<path d="M280 180V${std ? 32 : 54}M160 160V180" fill="none" stroke="${GRIS_CLAIR}" stroke-width="1.3" stroke-dasharray="4 3"/>`
+    + `<path d="M40 84C46 134 100 160 160 160C220 160 270 124 280 54" fill="none" stroke="${focus === "allure" ? BLEU : INK}" stroke-width="${focus === "allure" ? 2.8 : 2.4}"/>`
+    + (std ? txtF(50, 14, "*G* ou *G*°", { fs: 15, gras: true, ancre: "start" }) : txtF(24, 14, "*G*", { fs: 16, gras: true }))
+    + txtF(326, 180, "ξ", { fs: 16, gras: true }) + txtF(204, 12, "*p* et *T* constantes", { fs: 12, col: GRIS })
+    + txtF(40, 194, "0", { fs: 14 }) + txtF(160, 194, "ξ_e", { fs: 14, col: cE, gras: focus === "E" }) + txtF(280, 194, "ξ_max", { fs: 14 })
+    + pt(40, 84, cRP) + nom(28, 84, "R", cRP) + pt(280, 54, cRP) + nom(292, 54, "P", cRP) + pt(160, 160, cE) + nom(160, 146, "E", cE);
+  if (focus === "E") s += txtF(160, 108, "état d'équilibre", bleu) + txtF(160, 124, "minimum de *G*", { col: BLEU });
+  if (focus === "RP") s += reveal
+    ? txtF(52, 78, "réactifs mélangés", { fs: 12, ...bleu, ancre: "start" }) + txtF(52, 94, "sous *p* à *T*", { fs: 12, col: BLEU, ancre: "start" })
+      + txtF(268, 44, "produits mélangés", { fs: 12, ...bleu, ancre: "end" }) + txtF(268, 60, "sous *p* à *T*", { fs: 12, col: BLEU, ancre: "end" })
+    : pastille(68, 84) + pastille(254, 54);
+  if (focus === "M1") s += pointGE(0, col) + txtF(70, 160, "M_1", { fs: 14, col, gras: true, ancre: "end" })
+    + (reveal ? txtF(98, 100, "pente = Δ_{r}*G* < 0", { ...bleu, ancre: "start" }) + txtF(98, 116, "sens direct, ξ > 0", { col: BLEU, ancre: "start" }) : pastille(112, 116));
+  if (focus === "M2") s += pointGE(1, col) + txtF(250, 146, "M_2", { fs: 14, col, gras: true, ancre: "start" })
+    + (reveal ? txtF(232, 92, "pente = Δ_{r}*G* > 0", { ...bleu, ancre: "end" }) + txtF(232, 108, "sens opposé, ξ < 0", { col: BLEU, ancre: "end" }) : pastille(206, 112));
+  if (std) s += `<path d="M40 58L280 32" fill="none" stroke="${col}" stroke-width="2.4"/>` + pt(40, 58, col) + pt(280, 32, col)
+    + nom(26, 58, "R°", col) + nom(294, 32, "P°", col) + (reveal ? txtF(166, 68, "pente = Δ_{r}*G*° = cste", bleu) : pastille(160, 66));
+  return svgURL(340, 204, s);
+}
+const THERMO_S3_C5 = [
+  { version: 15, mat: "Thermodynamique", part: "S3", cartes: avecSavoirs(C5, [
+    // savoir 1 : température d'inversion T_inv
+    [1, "Qu'est-ce que la température d'inversion T_inv d'une réaction ?", "La température à laquelle Δ_{r}G°(T) s'annule (Δ_{r}G°(T) est une fonction de la température : son signe peut parfois s'inverser).\nElle est caractérisée par :\nΔ_{r}G°(T_inv) = 0"],
+    [1, "Expression de la température d'inversion T_inv en fonction de Δ_{r}H°(298 K) et Δ_{r}S°(298 K) ?", "T_inv = Δ_{r}H°(298 K)/Δ_{r}S°(298 K)"],
+    [1, "Comment obtient-on cette expression de T_inv ? Avec quelle approximation ?\nT_inv = Δ_{r}H°(298 K)/Δ_{r}S°(298 K)","Approximation d'Ellingham : Δ_{r}H° et Δ_{r}S° varient peu avec la température, donc :\nΔ_{r}G°(T_inv) = 0\n= Δ_{r}H°(298 K) − T_inv·Δ_{r}S°(298 K)"],
+    [1, "À quoi sert la température d'inversion T_inv ?", "Une réaction non spontanée dans les conditions standard à une température T1 peut devenir spontanée à une température T2 : T_inv est la température limite entre ces deux comportements."],
+    // exercice 1 d'application : 2 NH3(g) = N2(g) + 3 H2(g)
+    [1, "Exercice : 2 NH3(g) = N2(g) + 3 H2(g), avec Δ_{r}G°(298 K) = 33,0 kJ·mol^-1. La réaction directe, effectuée dans les conditions standard, est-elle spontanée à 298 K ?", "Non : Δ_{r}G°(298 K) > 0, donc la réaction est non spontanée dans le sens direct dans les conditions standard à 298 K."],
+    [1, "Exercice : 2 NH3(g) = N2(g) + 3 H2(g). Exprime puis calcule la température à partir de laquelle la réaction directe devient spontanée (conditions standard).\nΔ_{r}H°(298 K) = 92,2 kJ·mol^-1\nΔ_{r}S°(298 K) = 198,7 J·K^-1·mol^-1\n(Δ_{r}H° et Δ_{r}S° varient de manière négligeable avec T.)", "C'est T_inv, qui vérifie Δ_{r}G°(T_inv) = 0 :\n0 = Δ_{r}H°(298 K)\n− T_inv·Δ_{r}S°(298 K)\nT_inv = Δ_{r}H°(298 K)/Δ_{r}S°(298 K)\nA.N. : T_inv = 92,2/(198,7·10^-3)\n= 464 K\n(Δ_{r}S° converti en kJ·K^-1·mol^-1)\nÀ partir de 464 K, la réaction devient spontanée dans le sens direct dans les conditions standard."],
+    [1, "Exercice : 2 NH3(g) = N2(g) + 3 H2(g). Comment s'appelle la température (464 K) à partir de laquelle la réaction directe devient spontanée dans les conditions standard ?", "La température d'inversion T_inv."],
+    // savoir 2 : conditions d'évolution et d'équilibre en fonction de Δ_{r}G
+    [2, "Rappel : système fermé siège d'une transformation isobare et isotherme, où n'intervient que le travail de la force de pression extérieure. Dans quel sens évolue-t-il spontanément ? Quand est-il à l'équilibre ?", "Dans le sens d'une diminution de son enthalpie libre G (ΔG < 0).\nQuand G a atteint un minimum, le système est dans un état d'équilibre."],
+    [2, "Transformation élémentaire où l'enthalpie libre varie de dG : condition d'évolution spontanée du système ?", "dG < 0"],
+    [2, "À p et T constantes, comment s'écrit la condition d'évolution spontanée dG < 0 avec Δ_{r}G ? Pourquoi ?", "Δ_{r}G·dξ < 0\ncar dG = Δ_{r}G·dξ à p et T constantes."],
+    [2, "Condition d'évolution spontanée dans le sens direct, exprimée en fonction de Δ_{r}G ?", "Δ_{r}G < 0 : dξ doit être positif pour que Δ_{r}G·dξ < 0.\nLe système évolue spontanément dans le sens direct de la réaction (dξ > 0)."],
+    [2, "Condition d'évolution spontanée dans le sens opposé, exprimée en fonction de Δ_{r}G ?", "Δ_{r}G > 0 : dξ doit être négatif pour que Δ_{r}G·dξ < 0.\nLe système évolue spontanément dans le sens opposé de la réaction (dξ < 0)."],
+    [2, "Condition d'équilibre, exprimée en fonction de Δ_{r}G ? Pourquoi ?", "Δ_{r}G = 0 : le système est dans un état d'équilibre.\nÀ l'équilibre, G a atteint un minimum :\nΔ_{r}G = dG/dξ = 0"],
+    // savoir 3 : activité d'une espèce chimique
+    [3, "Comment note-t-on l'activité d'une espèce chimique A_i ? Unité ?", "a(A_i), grandeur sans unité."],
+    [3, "Définition de l'activité a(A_i) d'une espèce chimique A_i ?", "Le rapport d'une grandeur intensive de composition (pression, fraction molaire, concentration molaire) sur la valeur de cette grandeur lorsque A_i est dans un état standard (p°, 1, c°)."],
+    [3, "Valeur de l'activité a(A_i) lorsque A_i est dans son état standard ?", "a(A_i) = 1"],
+    [3, "De quoi dépend l'expression de l'activité a(A_i) ?", "De l'état physique de A_i (gaz, liquide, solide, solvant, soluté) et de sa nature : pure ou en mélange."],
+    [3, "Activité : comment traite-t-on un système comportant plusieurs solides ?", "On considère qu'ils ne se mélangent pas : on les traite comme des solides purs."],
+    [3, "Activité : quel cas particulier considère-t-on pour les mélanges de liquides et de gaz ? pour les solutions ?", "Mélanges de liquides et de gaz : le mélange idéal.\nSolutions : la solution diluée idéale."],
+    [3, "Activité : pourquoi se limiter au mélange idéal et à la solution diluée idéale ?", "Les expressions de l'activité sont alors simples."],
+    [3, "Activité d'un gaz A pur ?", "a(A(g)) = p(A)/p°\np(A) : pression du gaz, en bar"],
+    [3, "Activité d'un gaz A_i dans un mélange idéal ?", "a(A_i(g)) = p(A_i)/p°\np(A_i) : pression partielle du gaz, en bar"],
+    [3, "Activité d'un solide A pur ?", "a(A(s)) = 1"],
+    [3, "Activité d'un liquide A pur ?", "a(A(l)) = 1"],
+    [3, "Activité d'un liquide A_i dans un mélange idéal ?", "a(A_i(l)) = x(A_i)\nx(A_i) : fraction molaire du liquide A_i dans le mélange"],
+    [3, "Activité du solvant S d'une solution ?", "a(S(l)) = 1"],
+    [3, "Activité d'un soluté A_i (molécule ou ion) ?", "a(A_i(aq)) = [A_i]/c°\n[A_i] : concentration molaire du soluté A_i, en mol·L^-1"],
+    [3, "Pour quelles espèces chimiques l'activité vaut-elle 1, quelle que soit leur quantité ?", "Solide A pur : a(A(s)) = 1\nLiquide A pur : a(A(l)) = 1\nSolvant S : a(S(l)) = 1"],
+    // savoir 4 : quotient de réaction Q
+    [4, "Comment écrit-on de façon générale l'équation d'une réaction impliquant n espèces chimiques A_i ?", "0 = Σ_i ν(A_i) A_i (somme de i = 1 à n)\nν(A_i) : nombre stœchiométrique algébrique de l'espèce chimique A_i"],
+    [4, "Expression du quotient de réaction Q d'une réaction 0 = Σ_i ν(A_i) A_i, en fonction des activités ?", "Q = Π_i a(A_i)^{ν(A_i)}\n(produit de i = 1 à n)\na(A_i) : activité de l'espèce chimique A_i\nν(A_i) : nombre stœchiométrique algébrique de A_i"],
+    [4, "Quel autre nom donne-t-on au quotient de réaction Q ?", "Le quotient réactionnel."],
+    [4, "Dans Q = Π_i a(A_i)^{ν(A_i)}, où se retrouvent les activités des réactifs ? des produits ? Pourquoi ?", "Réactifs au dénominateur : ν(A_i) < 0.\nProduits au numérateur : ν(A_i) > 0."],
+    // savoir 5 : propriétés de Q
+    [5, "Quotient de réaction Q : unité ?", "Q est une grandeur sans unité."],
+    [5, "Que caractérise le quotient de réaction Q ? De quoi dépend sa valeur ?", "L'état d'avancement de la réaction : sa valeur évolue en fonction de l'avancement de réaction ξ."],
+    [5, "Comment exprimer le quotient de réaction Q en fonction de l'avancement ξ ?", "Exprimer les activités en fonction de ξ, donc établir le bilan de matière de la réaction dans l'état considéré du système."],
+    // exercice 2 d'application : Q en fonction des activités, puis en remplaçant les activités, sans p° ni c°
+    [[3, 4], "Exercice : quotient de réaction de CH3OH(l) + CH3COOH(l) = CH3COOCH3(l) + H2O(l) ? En fonction des activités, puis en remplaçant les activités.", "Q = a(CH3COOCH3(l))·a(H2O(l))\n/ [a(CH3OH(l))·a(CH3COOH(l))]\nLiquides en mélange idéal, a(A_i(l)) = x(A_i) :\nQ = x(CH3COOCH3(l))·x(H2O(l))\n/ [x(CH3OH(l))·x(CH3COOH(l))]"],
+    [[3, 4], "Exercice : quotient de réaction de Zn(s) + 2 Ag^+(aq) = Zn^{2+}(aq) + 2 Ag(s) ? En fonction des activités, puis en remplaçant les activités (sans c°).", "Q = a(Zn^{2+}(aq))·a(Ag(s))^2\n/ [a(Zn(s))·a(Ag^+(aq))^2]\nSolides purs : a = 1 ; solutés : a = [A_i]/c°\nQ = ([Zn^{2+}]/c°)/([Ag^+]/c°)^2\n= [Zn^{2+}]/[Ag^+]^2\n(concentrations en mol·L^-1)"],
+    [[3, 4], "Exercice : quotient de réaction de NH3(aq) + H2O(l) = NH4^+(aq) + OH^-(aq) ? En fonction des activités, puis en remplaçant les activités (sans c°).", "Q = a(NH4^+(aq))·a(OH^-(aq))\n/ [a(NH3(aq))·a(H2O(l))]\nSolvant : a(H2O(l)) = 1 ; solutés : a = [A_i]/c°\nQ = ([NH4^+]/c°)·([OH^-]/c°)\n/ ([NH3]/c°)\n= [NH4^+]·[OH^-]/[NH3]\n(concentrations en mol·L^-1)"],
+    [[3, 4], "Exercice : quotient de réaction de N2(g) + 3 H2(g) = 2 NH3(g) ? En fonction des activités, puis en remplaçant les activités (sans p°).", "Q = a(NH3(g))^2\n/ [a(N2(g))·a(H2(g))^3]\nGaz : a(A_i(g)) = p(A_i)/p°\nQ = (p(NH3)/p°)^2\n/ [(p(N2)/p°)·(p(H2)/p°)^3]\n= p(NH3)^2/[p(N2)·p(H2)^3]\n(pressions en bar)"],
+    [[3, 4], "Exercice : quotient de réaction de CaCO3(s) = CaO(s) + CO2(g) ? En fonction des activités, puis en remplaçant les activités (sans p°).", "Q = a(CaO(s))·a(CO2(g))\n/ a(CaCO3(s))\nSolides purs : a = 1 ; gaz : a = p/p°\nQ = p(CO2)/p° = p(CO2)\n(pression en bar)"],
+    // savoir 6 : constante d'équilibre K
+    [6, "Qu'est-ce que la constante d'équilibre K d'une réaction ?", "La constante d'équilibre thermodynamique (ou constante d'équilibre) : la valeur particulière que prend le quotient de réaction à l'équilibre, noté Q_e.\nK = Q_e"],
+    [6, "Expression de la constante d'équilibre K d'une réaction 0 = Σ_i ν(A_i) A_i, en fonction des activités à l'équilibre ?", "K = Π_i a_e(A_i)^{ν(A_i)}\n(produit de i = 1 à n)\na_e(A_i) : activité à l'équilibre de l'espèce chimique A_i"],
+    // savoir 7 : propriétés de K
+    [7, "Constante d'équilibre K : unité ? De quoi dépend-elle ?", "K est une grandeur sans unité, qui ne dépend que de la température."],
+    [7, "Notation complète de la constante d'équilibre ? Exemple à 298 K ?", "K(T) : elle ne dépend que de la température, qui doit figurer dans sa notation.\nÀ 298 K : K(298 K)"],
+    [7, "Avec la valeur de K(T), quels éléments constituent un ensemble indissociable ?", "L'équation de la réaction considérée et la valeur de Δ_{r}G°(T) :\néquation, Δ_{r}G°(T) et K(T) constituent un ensemble indissociable."],
+    [[5, 7], "Quotient de réaction Q et constante d'équilibre K : quelle différence ?", "Q évolue en fonction de l'avancement ξ : il caractérise l'état d'avancement de la réaction.\nK = Q_e est la valeur particulière de Q à l'équilibre ; elle ne dépend que de la température."],
+    // savoirs 8 et 9 : relations entre K, Q, Δ_{r}G° et Δ_{r}G
+    [8, "Expression de Δ_{r}G°(T) en fonction de K(T) ?", "Δ_{r}G°(T) = −RT·ln K(T)\nR : constante du gaz parfait"],
+    [8, "Expression de K(T) en fonction de Δ_{r}G°(T) ?", "K(T) = exp(−Δ_{r}G°(T)/RT)\n(d'après Δ_{r}G°(T) = −RT·ln K(T))"],
+    [[8, 9], "Comment obtient-on Δ_{r}G°(T) = −RT·ln K(T) à partir de Δ_{r}G(T) = Δ_{r}G°(T) + RT·ln Q ?", "À l'équilibre, Q = Q_e = K(T) et Δ_{r}G(T) = 0, donc :\n0 = Δ_{r}G°(T) + RT·ln K(T)"],
+    [9, "Expression de Δ_{r}G(T) en fonction de Q et Δ_{r}G°(T) ?", "Δ_{r}G(T) = Δ_{r}G°(T) + RT·ln Q\nR : constante du gaz parfait"],
+    [9, "Expression de Δ_{r}G(T) en fonction de Q et K(T) ?", "Δ_{r}G(T) = RT·ln(Q/K(T))\ncar Δ_{r}G(T) = −RT·ln K(T) + RT·ln Q"],
+    // savoir 10 : conditions d'évolution et d'équilibre en fonction de Q et K
+    [10, "Conditions d'évolution et d'équilibre exprimées avec Q et K : pour quel type de transformation ?", "Une transformation isobare et isotherme d'un système fermé, ne faisant intervenir que le travail de la force de pression extérieure."],
+    [10, "Si Q < K : signe de Δ_{r}G ? Sens d'évolution spontanée ?", "Δ_{r}G < 0 : le système évolue spontanément dans le sens où Q augmente, c'est-à-dire le sens direct, jusqu'à Q = Q_e = K.\nξ est positif et augmente jusqu'à la valeur d'équilibre ξ_e."],
+    [10, "Si Q > K : signe de Δ_{r}G ? Sens d'évolution spontanée ?", "Δ_{r}G > 0 : le système évolue spontanément dans le sens où Q diminue, c'est-à-dire le sens opposé, jusqu'à Q = Q_e = K.\nξ est négatif et augmente en valeur absolue jusqu'à la valeur d'équilibre ξ_e."],
+    [10, "Si Q = K : signe de Δ_{r}G ? Comment évolue le système ?", "Δ_{r}G = 0 : le système n'évolue pas, il est dans un état d'équilibre."],
+    [[9, 10], "Pourquoi Q < K entraîne-t-il Δ_{r}G < 0 ?", "Δ_{r}G(T) = RT·ln(Q/K(T))\nSi Q < K : Q/K < 1, donc ln(Q/K) < 0 et Δ_{r}G < 0."],
+    // savoir 11 : K, « pôle d'attraction » des quotients de réaction
+    [11, "Que représente la constante d'équilibre K pour les quotients de réaction ?", "Le « pôle d'attraction » des quotients de réaction : quelle que soit sa valeur initiale, la valeur de Q tend vers celle de K.", "", axeQ(true)],
+    [[10, 11], "Évolution d'un système selon la valeur de Q comparée à K : pour chaque état, signe de Δ_{r}G et sens d'évolution ?", "État 1, Q1 < K : Δ_{r}G < 0, Q augmente (sens direct).\nÉtat 3, Q3 = K : Δ_{r}G = 0, pas d'évolution (état d'équilibre).\nÉtat 2, Q2 > K : Δ_{r}G > 0, Q diminue (sens opposé).", axeQ(), axeQ(true)],
+    // savoir 12 : courbe G = f(ξ) à p et T constantes
+    [12, "À p et T constantes, de quelle variable dépend l'enthalpie libre G d'un système siège d'une réaction ?", "Uniquement de l'avancement de réaction ξ, puisque T et p sont constants."],
+    [12, "Réaction limitée, p et T constantes : allure de la courbe G = f(ξ) ?", "Une courbe de forme parabolique, de R (ξ = 0) à P (ξ = ξ_max), qui passe par un minimum E.\nξ_max : valeur maximale de l'avancement de réaction ξ", "", courbeGE("allure", true)],
+    [12, "Courbe G = f(ξ) à p et T constantes : où se situe le point E correspondant à l'état d'équilibre ?", "Au minimum de G, pour ξ = ξ_e.", "", courbeGE("E", true)],
+    [12, "Courbe G = f(ξ) à p et T constantes : que représentent les points R et P ?", "R (ξ = 0) : G des réactifs mélangés sous p à T.\nP (ξ = ξ_max) : G des produits mélangés sous p à T.", courbeGE("RP"), courbeGE("RP", true)],
+    [12, "Courbe G = f(ξ) : au point M1, situé avant E (ξ < ξ_e), quelle grandeur donne la pente ? Signe de ξ et sens de l'évolution spontanée ?", "Pente = Δ_{r}G < 0\nÉvolution spontanée dans le sens direct (ξ > 0) : le sens où G diminue.", courbeGE("M1"), courbeGE("M1", true)],
+    [12, "Courbe G = f(ξ) : au point M2, situé après E (ξ > ξ_e), quelle grandeur donne la pente ? Signe de ξ et sens de l'évolution spontanée ?", "Pente = Δ_{r}G > 0 : évolution non spontanée dans le sens direct.\nÉvolution spontanée dans le sens opposé (ξ < 0), car −Δ_{r}G < 0 : le sens où G diminue.", courbeGE("M2"), courbeGE("M2", true)],
+    // segment R°P° : G° en fonction de ξ (pas dans la liste)
+    [HL, "Courbe G = f(ξ) : que représente le segment R°P° ? Que vaut sa pente ?", "L'évolution de G° en fonction de ξ, de R° (réactifs purs sous 1 bar à T) à P° (produits purs sous 1 bar à T).\nPente : dG°/dξ = Δ_{r}G° = cste", courbeGE("std"), courbeGE("std", true)],
+    [HL, "Δ_{r}G° dépend-il de ξ ? Et Δ_{r}G ?", "Δ_{r}G° est indépendant de ξ (pente constante du segment R°P°), contrairement à Δ_{r}G (pente de la courbe G(ξ))."],
+    [HL, "Exemple du cours : Δ_{r}G° > 0. Une évolution vers un état d'équilibre est-elle possible ?", "Oui : l'évolution dans le sens direct est non spontanée dans les conditions standard, mais dans les conditions réelles (la condition porte alors sur Δ_{r}G), l'évolution vers un état d'équilibre est possible."],
+    // savoir 13 : relation de Van t'Hoff différentielle
+    [13, "Relation de Van t'Hoff différentielle ? Sous quelle hypothèse ?", "dln K(T)/dT = (Δ_{r}H°(T)/R)·(1/T^2)\nEn supposant Δ_{r}H° et Δ_{r}S° indépendants de la température."],
+    [13, "Comment établit-on la relation de Van t'Hoff différentielle ?", "Δ_{r}G°(T) = −RT·ln K\n= Δ_{r}H°(T) − T·Δ_{r}S°(T)\ndonc ln K(T) = −(Δ_{r}H°(T)/R)·(1/T)\n+ Δ_{r}S°(T)/R\nΔ_{r}H° et Δ_{r}S° étant supposés indépendants de T, on différentie par rapport à T."],
+    [13, "Relation de Van t'Hoff : comment varie K(T) avec T si Δ_{r}H°(T) > 0 ?", "K(T) est une fonction croissante de T."],
+    [13, "Relation de Van t'Hoff : comment varie K(T) avec T si Δ_{r}H°(T) < 0 ?", "K(T) est une fonction décroissante de T."],
+    [13, "Justifie : si Δ_{r}H°(T) > 0, K(T) est une fonction croissante de T.", "dln K(T)/dT = (Δ_{r}H°(T)/R)·(1/T^2) > 0, donc ln K(T) est une fonction croissante de T.\nOr ln est une fonction croissante, donc K(T) est une fonction croissante de T."],
+    // savoir 14 : relation de Van t'Hoff intégrée
+    [14, "Relation de Van t'Hoff intégrée ? Sous quelle hypothèse ?", "ln K(T2) = ln K(T1)\n+ (Δ_{r}H°(T1)/R)·(1/T1 − 1/T2)\nEn supposant Δ_{r}H° indépendant de T sur l'intervalle [T1 ; T2]."],
+    [14, "Comment obtient-on la relation de Van t'Hoff intégrée ?", "On intègre la relation différentielle entre T1 et T2, Δ_{r}H° étant indépendant de T sur [T1 ; T2] :\n∫ dln K(T), de ln K(T1) à ln K(T2)\n= (Δ_{r}H°(T1)/R)·∫ dT/T^2, de T1 à T2"],
+    [14, "À quoi sert la relation de Van t'Hoff intégrée ?", "À calculer K(T2) connaissant K(T1) et Δ_{r}H°(T1)."],
+    [14, "Expression de K(T2) tirée de la relation de Van t'Hoff intégrée ?", "K(T2) = K(T1)·exp[(Δ_{r}H°(T1)/R)\n·(1/T1 − 1/T2)]"],
+    // exercice 3 d'application
+    [[13, 14], "Exercice : CO(g) + 2 H2(g) = CH3OH(g). Exprime puis calcule K(573 K). Commente.\nK(298 K) = 2,23·10^4\nΔ_{r}H°(298 K) = −90,2 kJ·mol^-1", "Van t'Hoff intégrée :\nK(T2) = K(T1)·exp[(Δ_{r}H°(T1)/R)\n·(1/T1 − 1/T2)]\nA.N. (Δ_{r}H° en J·mol^-1,\nR = 8,31 J·mol^-1·K^-1) :\nK(573 K) = 2,23·10^4\n·exp[(−90,2·10^3/8,31)\n·(1/298 − 1/573)]\n= 5,71·10^-4 (sans unité)\nΔ_{r}H° < 0 : K diminue quand T augmente."],
+    // déplacement et rupture d'équilibre (pas dans la liste)
+    [HL, "Système en équilibre chimique : qu'est-ce qu'un déplacement d'équilibre ?", "Suite à la variation d'une variable d'état, le système évolue vers un nouvel état d'équilibre : les états initial et final sont deux états d'équilibre du même système physicochimique."],
+    [HL, "Qu'est-ce qu'une rupture d'équilibre ?", "Les états initial et final sont deux états d'équilibre de deux systèmes physicochimiques différents : une espèce chimique apparaît ou disparaît complètement suite à la variation de la variable d'état.\n(Pas au programme de l'UE.)"],
+    // savoir 15 : principe de Le Chatelier
+    [15, "Énonce le principe de Le Chatelier.", "Lorsqu'un système subit une variation d'une de ses variables d'état, il évolue vers un nouvel état d'équilibre dans le sens de la réaction qui s'oppose à la variation et en modère les effets."],
+    [15, "Quel autre nom porte le principe de Le Chatelier ? D'où est-il déduit ?", "La loi de modération.\nIl est déduit d'observations expérimentales."],
+    // espèce chimique active ou inactive (pas dans la liste)
+    [HL, "Qu'est-ce qu'une espèce chimique active ? inactive ?", "Active : elle intervient dans la réaction considérée.\nInactive : elle n'intervient pas dans la réaction considérée."],
+    [HL, "Exemple du cours : N2(g) + 3 H2(g) = 2 NH3(g), avec de l'air pour apporter N2(g). Espèces chimiques actives ? inactive ?", "Actives : N2(g), H2(g) et NH3(g).\nInactive : O2(g), contenu dans l'air.\n(L'ajout ou le retrait d'une espèce inactive n'est pas au programme de l'UE.)"],
+    // savoir 16 : ajout ou retrait d'une espèce chimique active, réaction en phase gazeuse, T et V constants
+    [16, "Réaction en phase gazeuse, T et V constants : effet de l'ajout d'une espèce chimique active sur l'équilibre ?", "Évolution dans le sens de la réaction qui s'oppose à l'ajout : le sens qui consomme l'espèce chimique ajoutée (principe de Le Chatelier)."],
+    [16, "Réaction en phase gazeuse, T et V constants : effet du retrait partiel d'une espèce chimique active sur l'équilibre ?", "Évolution dans le sens de la réaction qui s'oppose au retrait : le sens qui forme l'espèce chimique retirée (principe de Le Chatelier)."],
+    [16, "Réaction en phase gazeuse, T et V constants : sens d'évolution après l'ajout d'un réactif ? après son retrait ?", "Ajout d'un réactif : sens direct.\nRetrait d'un réactif : sens opposé."],
+    [16, "Réaction en phase gazeuse, T et V constants : sens d'évolution après l'ajout d'un produit ? après son retrait ?", "Ajout d'un produit : sens opposé.\nRetrait d'un produit : sens direct."],
+    [16, "Réaction en phase gazeuse, T et V constants : pourquoi l'ajout d'une espèce active A_j modifie-t-il Q ?", "Gaz parfait : a_j = p_j/p° = n_j·RT/(V·p°)\nSi n_j varie de dn_j : da_j = dn_j·RT/(V·p°)\nLes activités des autres espèces ne sont pas modifiées : Q varie."],
+    // exercice 7 d'application
+    [16, "Exercice : N2O4(g) = 2 NO2(g). Sens d'évolution de l'équilibre après un ajout de dioxyde d'azote, à T et V constants ?", "Sens opposé : le dioxyde d'azote NO2 est un produit de la réaction."],
+    [16, "Exercice : 2 CO(g) + O2(g) = 2 CO2(g). Sens d'évolution de l'équilibre après un ajout de monoxyde de carbone, à T et V constants ?", "Sens direct : le monoxyde de carbone CO est un réactif de la réaction."],
+    // savoir 17 : ajout ou retrait d'un soluté actif, T et V constants
+    [17, "Soluté actif, T et V constants : effet de son ajout sur une réaction à l'équilibre ?", "Évolution dans le sens de la réaction qui s'oppose à l'ajout : le sens qui consomme le soluté ajouté."],
+    [17, "Soluté actif, T et V constants : effet de son retrait partiel sur une réaction à l'équilibre ?", "Évolution dans le sens de la réaction qui s'oppose au retrait : le sens qui forme le soluté retiré."],
+    [17, "Soluté actif, T et V constants : sens d'évolution après l'ajout d'un soluté réactif ? après son retrait ?", "Ajout : sens direct.\nRetrait : sens opposé."],
+    [17, "Soluté actif, T et V constants : sens d'évolution après l'ajout d'un soluté produit ? après son retrait ?", "Ajout : sens opposé.\nRetrait : sens direct."],
+    [17, "Soluté actif A_j, T et V constants : pourquoi son ajout modifie-t-il Q ?", "a_j = [A_j]/c° = n_j/(V·c°)\nSi n_j varie de dn_j : da_j = dn_j/(V·c°)\nLes activités des autres espèces ne sont pas modifiées : Q varie."],
+    // exercice 8 d'application
+    [17, "Exercice : CH3COOH(aq) + H2O(l) = CH3COO^-(aq) + H3O^+(aq). Sens d'évolution de l'équilibre après un ajout d'acide éthanoïque, à T et V constants ?", "Sens direct : l'acide éthanoïque est un réactif de la réaction."],
+    [17, "Exercice : NH3(aq) + H2O(l) = NH4^+(aq) + HO^-(aq). Sens d'évolution de l'équilibre après un ajout de chlorure d'ammonium, à T et V constants ?", "Sens opposé : l'ion ammonium NH4^+ est un produit de la réaction."],
+    // savoir 18 : ajout ou retrait d'une espèce chimique active condensée pure
+    [18, "Ajout ou retrait partiel d'une espèce chimique active condensée pure, à T et p constantes ou à T et V constants : effet sur l'équilibre ?", "Aucun : il ne provoque pas de déplacement de l'équilibre."],
+    [[3, 18], "Pourquoi l'ajout ou le retrait d'un solide pur ou d'un liquide pur A_j ne déplace-t-il pas l'équilibre ?", "a(A_j(l)) = a(A_j(s)) = 1, quelle que soit la quantité de matière de A_j : le quotient de réaction Q ne varie pas."],
+    // exercice 6 d'application
+    [18, "Exercice : BaCO3(s) = BaO(s) + CO2(g). Sens d'évolution de l'équilibre après un ajout de carbonate de baryum, à T et V constants ?", "Pas de déplacement de l'équilibre : le carbonate de baryum BaCO3 est un solide pur."],
+    [18, "Exercice : HgO(s) = Hg(l) + ½ O2(g). Sens d'évolution de l'équilibre après un ajout de monoxyde de mercure, à T et V constants ?", "Pas de déplacement de l'équilibre : le monoxyde de mercure HgO est un solide pur."],
+    [18, "Exercice : HgO(s) = Hg(l) + ½ O2(g). Sens d'évolution de l'équilibre après un ajout de mercure, à T et p constantes ?", "Pas de déplacement de l'équilibre : le mercure Hg est un liquide pur."],
+    // savoir 19 : variation de la pression totale à température constante (système fermé)
+    [19, "Signe de Σ_i ν(A_i(g)) : que traduit-il ?", "La variation de la quantité de matière gazeuse dans le sens direct de la réaction :\nΣ_i ν(A_i(g)) < 0 : diminution\nΣ_i ν(A_i(g)) > 0 : augmentation\nΣ_i ν(A_i(g)) = 0 : pas de variation"],
+    [19, "Augmentation isotherme de la pression totale (système fermé) : dans quel sens se déplace l'équilibre ?", "Dans le sens qui s'oppose à l'augmentation : celui d'une diminution de la quantité de matière gazeuse, c'est-à-dire le sens où Σ_i ν(A_i(g)) < 0."],
+    [19, "Diminution isotherme de la pression totale (système fermé) : dans quel sens se déplace l'équilibre ?", "Dans le sens qui s'oppose à la diminution : celui d'une augmentation de la quantité de matière gazeuse, c'est-à-dire le sens où Σ_i ν(A_i(g)) > 0."],
+    [19, "Quand une variation isotherme de la pression totale est-elle sans effet sur l'équilibre ?", "Quand la réaction ne s'accompagne pas d'une variation de la quantité de matière gazeuse :\nΣ_i ν(A_i(g)) = 0"],
+    [19, "Synthèse : augmentation isotherme de la pression totale. Sens d'évolution selon le signe de Σ_i ν(A_i(g)) ?", "Σ_i ν(A_i(g)) < 0 : sens direct\nΣ_i ν(A_i(g)) > 0 : sens opposé\nΣ_i ν(A_i(g)) = 0 : pas d'évolution"],
+    [19, "Synthèse : diminution isotherme de la pression totale. Sens d'évolution selon le signe de Σ_i ν(A_i(g)) ?", "Σ_i ν(A_i(g)) < 0 : sens opposé\nΣ_i ν(A_i(g)) > 0 : sens direct\nΣ_i ν(A_i(g)) = 0 : pas d'évolution"],
+    // exercice 4 d'application
+    [19, "Exercice : augmentation isotherme de la pression totale. Sens de déplacement de l'équilibre 2 A(g) + B(g) = C(g) ?", "Σ_i ν(A_i(g)) = (−2) + (−1) + 1 = −2 < 0\ndonc l'équilibre se déplace dans le sens direct."],
+    [19, "Exercice : augmentation isotherme de la pression totale. Sens de déplacement de l'équilibre A(g) + B(s) = 2 C(g) ?", "Σ_i ν(A_i(g)) = (−1) + 2 = 1 > 0\n(B(s) n'est pas gazeux)\ndonc l'équilibre se déplace dans le sens opposé."],
+    [19, "Exercice : augmentation isotherme de la pression totale. Sens de déplacement de l'équilibre A(g) + B(g) = C(g) + D(g) ?", "Σ_i ν(A_i(g)) = (−1) + (−1) + 1 + 1 = 0\ndonc une variation isotherme de la pression totale est sans effet sur l'équilibre."],
+    // savoir 20 : variation de la température à pression totale constante
+    [[13, 20], "Variation de la température à pression totale constante : fait-elle varier Q ? K ?", "Elle ne fait pas varier le quotient de réaction Q, mais elle fait varier la constante d'équilibre K, qui dépend de la température (sens de variation prédit par la relation de Van t'Hoff différentielle)."],
+    [20, "Augmentation de la température à pression totale constante : dans quel sens se déplace l'équilibre ?", "Dans le sens associé à une absorption de chaleur : le sens endothermique de la réaction (Δ_{r}H° > 0)."],
+    [20, "Diminution de la température à pression totale constante : dans quel sens se déplace l'équilibre ?", "Dans le sens associé à une libération de chaleur : le sens exothermique de la réaction (Δ_{r}H° < 0)."],
+    [20, "Quand une variation de température est-elle sans effet sur l'équilibre ?", "Quand la réaction est athermique :\nΔ_{r}H° = 0 kJ·mol^-1"],
+    [20, "Synthèse : augmentation isobare de la température. Sens d'évolution selon le signe de Δ_{r}H° ?", "Δ_{r}H° < 0 : sens opposé\nΔ_{r}H° > 0 : sens direct\nΔ_{r}H° = 0 : pas d'évolution"],
+    [20, "Synthèse : diminution isobare de la température. Sens d'évolution selon le signe de Δ_{r}H° ?", "Δ_{r}H° < 0 : sens direct\nΔ_{r}H° > 0 : sens opposé\nΔ_{r}H° = 0 : pas d'évolution"],
+    // exercice 5 d'application
+    [20, "Exercice : augmentation isobare de la température. Sens de déplacement de l'équilibre ?\n2 A(g) + B(g) = C(g)\nΔ_{r}H° = 100 kJ·mol^-1", "Δ_{r}H° > 0 : le sens direct est endothermique, donc l'équilibre se déplace dans le sens direct."],
+    [20, "Exercice : augmentation isobare de la température. Sens de déplacement de l'équilibre ?\nA(g) + B(s) = 2 C(g)\nΔ_{r}H° = −100 kJ·mol^-1", "Δ_{r}H° < 0 : le sens direct est exothermique, donc l'équilibre se déplace dans le sens opposé."],
+    [20, "Exercice : augmentation isobare de la température. Sens de déplacement de l'équilibre ?\nA(l) + B(l) = C(l) + D(l)\nΔ_{r}H° = 0 kJ·mol^-1", "Δ_{r}H° = 0 kJ·mol^-1 : réaction athermique, donc une variation isobare de la température est sans effet sur l'équilibre."],
+  ].map(([sv, q, a, ...img]) => [sv, soude(q), soude(a), ...img])) },
+];
+
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
-const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3, ...THERMO_S3_C4];
+const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3, ...THERMO_S3_C4, ...THERMO_S3_C5];
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
 // depuis la version 5 : on ne garde que les fonctions chimiques.
@@ -1334,7 +1551,7 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 14;
+const DECK_VERSION = 15;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 // matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre,
