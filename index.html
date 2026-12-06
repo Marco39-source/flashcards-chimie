@@ -621,8 +621,8 @@ function etats(k, reveal = false){
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 const Q_CE = "Comment s'appelle ce changement d'état physique ?";
-// espaces insécables : « L_sub > 0 », « physique ? » ou « 1 L » ne se coupent pas en fin de ligne
-const insec = t => t.replace(/ ([=<>]) /g, "\u00a0$1\u00a0").replace(/ ([?:;!])/g, "\u00a0$1").replace(/(\d) (?=[A-Za-z°])/g, "$1\u00a0");
+// espaces insécables : « L_sub > 0 », « S_i ≠ 0 », « physique ? » ou « 1 L » ne se coupent pas en fin de ligne
+const insec = t => t.replace(/ ([=<>≠≥≤]) /g, "\u00a0$1\u00a0").replace(/ ([?:;!])/g, "\u00a0$1").replace(/(\d) (?=[A-Za-z°])/g, "$1\u00a0");
 // numéro(s) du savoir exigible de chaque carte par défaut, retrouvé par « question|réponse » (voir savoirOf)
 const SAVOIR_DE = new Map();
 const HL = "hors liste";   // notion du cours qui n'est pas dans la liste des savoirs exigibles
@@ -724,8 +724,196 @@ const THERMO_S3_C1 = [
   ]) },
 ];
 
+// ---------- paquet « Thermodynamique › S3 › Chapitre 2 : principes de la thermodynamique et fonctions d'état U, H, S et G » ----------
+// Même modèle que le chapitre 1 : chaque savoir exigible a au moins une carte, dans l'ordre de la liste,
+// plus les exercices d'application du cours avec leur correction complète. HL : notion du cours absente de la liste.
+// Le lot range ses cartes dans Thermodynamique, partie S3, chapitre « Chapitre 2 ».
+const C2 = "Chapitre 2";
+// schémas du chapitre 2, même code couleur que etats : recto, ce qui est demandé en orange avec « ? » ; verso, la réponse en bleu
+const BLEU = "#1f5fd1", BLEU_SOFT = "#e3ecfb", GRIS = "#4a5866", GRIS_CLAIR = "#8a96a3";
+const svgURL = (w, h, corps) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${2 * w}" height="${2 * h}"><g font-family="Helvetica, Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">${corps}</g></svg>`);
+// étiquettes : grandeur en italique, indice abaissé ; le texte qui suit un indice passe par apres() pour remonter sur la ligne
+const ital = t => `<tspan font-style="italic">${t}</tspan>`;
+const indice = (t, fs) => `<tspan dy="${fx(fs * .3)}" font-size="${fx(fs * .72)}">${t}</tspan>`;
+const apres = (t, fs) => `<tspan dy="${fx(-fs * .3)}">${t}</tspan>`;
+const texte = (x, y, t, { fs = 13, col = INK, ancre = "middle", gras = false } = {}) => `<text x="${x}" y="${y}" font-size="${fs}" fill="${col}" text-anchor="${ancre}" dominant-baseline="central"${gras ? ` font-weight="700"` : ""}>${t}</text>`;
+const pastille = (x, y) => `<rect x="${x - 13}" y="${y - 10}" width="26" height="20" rx="5" fill="${ACC_SOFT}" stroke="${ACC}" stroke-width="1.4"/>` + texte(x, y, "?", { fs: 14, col: ACC, gras: true });
+// courbe S(T) d'un corps pur (exercice 5 du cours). focus : "etats" (état physique de chaque domaine),
+// "pentes" (montées progressives entre deux changements d'état) ou "sauts" (fusion à T_1, vaporisation à T_2)
+const S_PENTES = ["M35 149C70 150 84 126 150 114", "M150 94C166 80 200 78 262 72", "M262 36C276 24 312 18 360 14"];
+const S_SAUTS = ["M150 114V94", "M262 72V36"];
+const S_DOMAINES = [[34, 150, "état solide"], [150, 262, "état liquide"], [262, 372, "état gazeux"]];
+function courbeS(focus, reveal = false){
+  const vise = k => k === focus;
+  const trace = k => d => `<path d="${d}" fill="none" stroke="${vise(k) ? (reveal ? BLEU : ACC) : INK}" stroke-width="${vise(k) ? 3.2 : 2.2}"/>`;
+  let s = `<path d="M150 114V150M262 72V150" fill="none" stroke="${GRIS_CLAIR}" stroke-width="1.3" stroke-dasharray="4 3"/>`
+    + `<path d="M34 150H368M34 150V14" fill="none" stroke="${INK}" stroke-width="1.6"/><path d="M376 150l-9-4.5v9zM34 6l-4.5 9h9z" fill="${INK}"/>`
+    + S_PENTES.map(trace("pentes")).join("") + S_SAUTS.map(trace("sauts")).join("")
+    + texte(20, 14, ital("S"), { fs: 16, gras: true }) + texte(366, 167, ital("T"), { fs: 16, gras: true }) + texte(34, 167, "0", { fs: 14, gras: true });
+  // températures des changements d'état : T_1 et T_2 au recto, T_fus et T_vap au verso
+  [[150, "1", "fus"], [262, "2", "vap"]].forEach(([x, a, b]) => {
+    s += texte(x, 167, ital("T") + indice(reveal ? b : a, 14), { fs: 14, col: reveal && !vise("pentes") ? BLEU : INK, gras: true });
+  });
+  // sauts de S à la fusion et à la vaporisation
+  [[144, 100, "fus"], [256, 54, "vap"]].forEach(([x, y, ce]) => {
+    if (reveal) s += texte(x, y, "Δ" + indice(ce, 14) + apres(ital("S"), 14), { fs: 14, col: vise("sauts") ? BLEU : GRIS, ancre: "end", gras: vise("sauts") });
+    else if (vise("sauts")) s += pastille(x - 16, y);
+  });
+  // montées progressives
+  if (!reveal && vise("pentes")) s += pastille(80, 112) + pastille(190, 58) + pastille(300, 44);
+  // domaines : état solide, liquide, gazeux
+  if (reveal || vise("etats")) S_DOMAINES.forEach(([a, b, nom]) => {
+    const x = (a + b) / 2, w = largeur(nom, 13, vise("etats")) + 12;
+    s += `<path d="M${a + 4} 189H${b - 4}M${a + 4} 184V194M${b - 4} 184V194" fill="none" stroke="${GRIS_CLAIR}" stroke-width="1.3"/>`;
+    s += !reveal ? pastille(x, 189)
+      : `<rect x="${fx(x - w / 2)}" y="179" width="${fx(w)}" height="20" rx="5" fill="${vise("etats") ? BLEU_SOFT : "#ffffff"}"${vise("etats") ? ` stroke="${BLEU}" stroke-width="1.4"` : ""}/>` + texte(x, 189, nom, { col: vise("etats") ? BLEU : GRIS, gras: vise("etats") });
+  });
+  return svgURL(380, 202, s);
+}
+// enthalpie libre G d'un système fermé au cours d'une évolution spontanée : G diminue jusqu'à sa valeur minimale, l'équilibre
+function courbeG(){
+  const fs = 12, ligne = (y, t, x = 110) => texte(x, y, t, { fs, col: GRIS, ancre: "start" });
+  return svgURL(320, 170,
+    `<path d="M44 140H300M44 140V20" fill="none" stroke="${INK}" stroke-width="1.6"/><path d="M308 140l-9-4.5v9zM44 12l-4.5 9h9z" fill="${INK}"/>`
+    + `<path d="M44 118H200M200 118V131" fill="none" stroke="${GRIS_CLAIR}" stroke-width="1.3" stroke-dasharray="4 3"/><path d="M200 139l-4-8h8z" fill="${GRIS_CLAIR}"/>`
+    + `<path d="M48 30C60 88 108 116 200 118" fill="none" stroke="${BLEU}" stroke-width="2.8"/>`
+    + texte(58, 14, ital("G"), { fs: 16, gras: true }) + texte(304, 156, ital("t"), { fs: 16, gras: true })
+    + texte(38, 30, ital("G") + indice("i", 14), { fs: 14, ancre: "end" }) + texte(38, 118, ital("G") + indice("f", 14), { fs: 14, ancre: "end" })
+    + texte(200, 156, "équilibre", { col: BLEU, gras: true })
+    + ligne(34, "• " + ital("p") + " et " + ital("T") + " constantes") + ligne(51, "• système fermé")
+    + ligne(68, "• seul " + ital("W") + indice("mec", fs) + apres(" de la force de", fs)) + ligne(85, "pression extérieure intervient", 119)
+  );
+}
+// limites du premier principe : deux transformations spontanées (un gaz occupe l'enceinte vide ; deux corps en contact thermique).
+// Recto : le retour à l'état initial porte un « ? » ; verso : il est barré, jamais spontané.
+const GAZ_PTS = {
+  plein: [[14, 29], [25, 27], [36, 30], [46, 28], [16, 41], [27, 43], [38, 40], [47, 42], [13, 53], [24, 55], [35, 52], [46, 54]],   // tout le gaz à gauche
+  reparti: [[16, 30], [35, 27], [46, 41], [22, 45], [33, 54], [12, 55], [72, 28], [95, 32], [83, 41], [102, 47], [70, 52], [90, 55]],   // gaz dans les deux enceintes
+};
+function limites(reveal = false){
+  const enceintes = x => `<path d="M${x + 44} 37V22H${x}V60H${x + 44}V45M${x + 56} 37V22H${x + 100}V60H${x + 56}V45M${x + 44} 37H${x + 56}M${x + 44} 45H${x + 56}" fill="none" stroke="${INK}" stroke-width="1.6"/>`;
+  const gaz = (pts, dx) => `<g fill="#ffffff" stroke="${INK}" stroke-width="1.2">${pts.map(([a, b]) => `<circle cx="${a + dx}" cy="${b}" r="2.4"/>`).join("")}</g>`;
+  const bloc = (x, y, i) => `<rect x="${x}" y="${y}" width="64" height="24" fill="#ffffff" stroke="${INK}" stroke-width="1.6"/>` + texte(x + 32, y + 12, ital("T") + indice(i, 15), { fs: 15 });
+  const inf = "&#160;&lt;&#160;", tAB = fs => ital("T") + indice("A", fs) + apres(inf, fs);
+  // aller spontané ; retour : « ? » au recto, barré au verso
+  const fleches = y => {
+    const c = reveal ? BLEU : ACC;
+    return `<path d="M122 ${y}H230" stroke="${INK}" stroke-width="1.8"/><path d="M238 ${y}l-9-4.5v9z" fill="${INK}"/>` + texte(180, y - 10, "spontané", { fs: 13, col: GRIS })
+      + `<path d="M238 ${y + 18}H130" stroke="${c}" stroke-width="1.8"/><path d="M122 ${y + 18}l9-4.5v9z" fill="${c}"/>`
+      + (reveal ? `<path d="M171 ${y + 9}l18 18M189 ${y + 9}l-18 18" stroke="${BLEU}" stroke-width="2.6"/>` + texte(180, y + 36, "jamais spontané", { fs: 13, col: BLEU, gras: true }) : pastille(180, y + 18));
+  };
+  return svgURL(360, 178,
+    texte(58, 10, "état initial", { fs: 13, col: GRIS }) + texte(302, 10, "état final", { fs: 13, col: GRIS })
+    + enceintes(8) + gaz(GAZ_PTS.plein, 0) + `<path d="M58 34V48" stroke="${INK}" stroke-width="2.6"/>`
+    + enceintes(252) + gaz(GAZ_PTS.reparti, 244) + fleches(33)
+    + `<path d="M8 86H352" stroke="#d5dde6" stroke-width="1"/>`
+    + bloc(26, 106, "B") + bloc(26, 130, "A") + bloc(270, 106, "C") + bloc(270, 130, "C") + fleches(121)
+    + texte(58, 166, tAB(13) + ital("T") + indice("B", 13), { fs: 13 })
+    + texte(302, 166, tAB(13) + ital("T") + indice("C", 13) + apres(inf, 13) + ital("T") + indice("B", 13), { fs: 13 })
+  );
+}
+const THERMO_S3_C2 = [
+  { version: 12, mat: "Thermodynamique", part: "S3", cartes: avecSavoirs(C2, [
+    // savoir 1 : énergie interne U
+    [1, "Quelle fonction thermodynamique note-t-on U ? Comment est-elle définie ?", "L'énergie interne : l'énergie E du système, de laquelle on retranche l'énergie cinétique macroscopique E_c et l'énergie potentielle associée aux champs extérieurs (électromagnétique, pesanteur) E_{p,ext}.\nU = E − E_c − E_{p,ext}"],
+    [1, "Quelles énergies l'énergie interne U prend-elle en compte ?", "Les énergies cinétiques microscopiques (des molécules, des noyaux, des électrons).\nLes énergies potentielles associées à toutes les forces intérieures de la matière du système (interactions entre molécules, noyaux et électrons, forces intranucléaires)."],
+    [1, "Pourquoi U s'identifie-t-elle à E pour les systèmes chimiques ?", "Les systèmes chimiques considérés sont au repos (E_c = 0) et non soumis à des champs extérieurs (E_{p,ext} = 0), donc U = E."],
+    [1, "Quelles sont les propriétés de l'énergie interne U ?", "U s'exprime en J.\nFonction d'état.\nGrandeur extensive.\nGrandeur conservative, comme E."],
+    // savoir 2 : premier principe
+    [2, "Énonce le premier principe de la thermodynamique en une phrase.", "Lors d'une transformation, la variation d'énergie d'un système fermé est égale à la somme du travail (sous toutes les formes possibles) et de la chaleur échangés avec le milieu extérieur.\nTransformation finie : ΔE = W + Q"],
+    // savoir 3 : bilan énergétique d'un système chimique
+    [3, "Premier principe : bilan énergétique d'un système chimique lors d'une transformation finie ?", "ΔU = W + Q\n(Pour un système chimique, U s'identifie à E.)"],
+    [3, "Premier principe : bilan énergétique d'un système chimique lors d'une transformation élémentaire ?", "dU = δW + δQ\nFormes différentielles δW et δQ (et non dW, dQ) : W et Q ne sont pas des fonctions d'état."],
+    // savoir 4 : système chimique isolé
+    [4, "Variation d'énergie interne d'un système chimique isolé ?", "ΔU = 0 : un système isolé n'a pas d'échange avec le milieu extérieur.\nSon énergie interne est constante, d'où le nom de « principe de conservation » donné au premier principe."],
+    // savoir 5 : transformation isochore
+    [5, "Relation entre ΔU et la chaleur échangée lors d'une transformation isochore finie ? Conditions ?", "ΔU = Q_V\nQ_V : chaleur échangée à volume constant.\nSystème fermé ; seul intervient le travail mécanique de la force de pression extérieure.\nÉlémentaire : dU = δQ_V"],
+    [5, "Pourquoi ΔU = Q_V lors d'une transformation isochore ?", "V = cste, donc dV = 0 et W_mec = ∫ −p_ext·dV = 0 (de i à f).\nDonc ΔU = W_mec + Q = 0 + Q_V."],
+    // savoirs 6 et 7 : enthalpie H
+    [6, "Quelle fonction thermodynamique est plus commode que U pour une transformation isobare ? Définition ?", "L'enthalpie H (du grec thalpein : chauffer).\nH = U + pV\np : pression à l'intérieur du système ; V : volume du système"],
+    [7, "Quelles sont les propriétés de l'enthalpie H ?", "H s'exprime en J.\nFonction d'état.\nGrandeur extensive.\nGrandeur conservative, comme U et E."],
+    // savoir 8 : transformation isobare
+    [8, "Relation entre ΔH et la chaleur échangée lors d'une transformation isobare finie ? Conditions ?", "ΔH = Q_p\nQ_p : chaleur échangée à pression constante.\nSeul intervient le travail mécanique de la force de pression extérieure.\nÉlémentaire : dH = δQ_p"],
+    [8, "Comment démontre-t-on ΔH = Q_p pour une transformation isobare ?", "p = cste, donc Δp = 0 :\nΔH = ΔU + pΔV + VΔp = ΔU + pΔV\n= W_mec + Q + pΔV = −p_ext·ΔV + Q + pΔV\nSur un chemin réversible, p_ext = p, donc ΔH = Q_p."],
+    [8, "ΔH = Q_p se démontre sur un chemin réversible. Vaut-elle aussi pour une transformation irréversible ?", "Oui, quelle que soit la nature réversible ou irréversible de la transformation, car H est une fonction d'état."],
+    // savoir 9 : transformations exothermique, endothermique et athermique
+    [9, "Qu'est-ce qu'une transformation exothermique ?", "Une transformation pour laquelle ΔH < 0 : elle libère de la chaleur."],
+    [9, "Qu'est-ce qu'une transformation endothermique ?", "Une transformation pour laquelle ΔH > 0 : elle absorbe de la chaleur."],
+    [9, "Qu'est-ce qu'une transformation athermique ?", "Une transformation pour laquelle ΔH = 0 : elle ne s'accompagne pas d'échange de chaleur.\nOn dit aussi adiabatique."],
+    // savoir 10 : changement de température isobare d'un corps pur
+    [HL, "Comment C_p et c_p d'un corps pur sont-elles définies à partir de H ?", "C_p = (1/n)·(∂H/∂T)_p : capacité calorifique molaire\nc_p = (1/m)·(∂H/∂T)_p : capacité calorifique massique\nTransformation élémentaire isobare : dH = n·C_p·dT ou dH = m·c_p·dT\nAvec dH = δQ_p, on retrouve δQ = n·C_p·dT (chapitre 1)."],
+    [10, "ΔH_{i→f} lors d'un changement de température isobare d'une quantité n (ou d'une masse m) de corps pur, si C_p (ou c_p) dépend de T ?", "ΔH_{i→f} = n·∫ C_p·dT ou ΔH_{i→f} = m·∫ c_p·dT, intégrales de T_i à T_f\nIl faut déterminer la primitive de C_p(T) (ou c_p(T)) pour calculer l'intégrale (voir chapitre 1)."],
+    [10, "ΔH_{i→f} lors d'un changement de température isobare d'une quantité n (ou d'une masse m) de corps pur, si C_p (ou c_p) est constante sur [T_i ; T_f] ?", "ΔH_{i→f} = n·C_p·(T_f − T_i) ou ΔH_{i→f} = m·c_p·(T_f − T_i)\nAvec ΔH = Q_p, on retrouve Q = n·C_p·(T_f − T_i) ou Q = m·c_p·(T_f − T_i) (chapitre 1)."],
+    [[9, 10], "Exercice : ΔH_{i→f} quand n = 100 mol d'eau liquide passent de 25 °C à 35 °C sous 1 bar ? Commente le signe. (C_p(H2O(l)) = 75,3 J·mol^-1·K^-1)", "ΔH_{i→f} = n·C_p(H2O(l))·(T_f − T_i)\nΔH_{i→f} = 100 × 75,3 × (35 − 25) = 7,5·10^4 J\nΔH_{i→f} > 0 : transformation endothermique.\n(Un écart de 10 °C vaut 10 K.)"],
+    // savoir 11 : changement d'état physique d'un corps pur
+    [11, "ΔH lors du changement d'état physique d'une quantité n de corps pur, à la température T_ce sous une pression donnée ?", "ΔH = n·Δ_{ce}H(T_ce)\nn : quantité de matière\nΔ_{ce}H(T_ce) : enthalpie de changement d'état physique du corps pur à T_ce"],
+    [11, "Comment s'appelle la grandeur Δ_{ce}H(T_ce) ?", "L'enthalpie de changement d'état physique du corps pur à la température T_ce, sous une pression donnée."],
+    [11, "Unité de l'enthalpie de changement d'état physique Δ_{ce}H(T_ce) ?", "J·mol^-1"],
+    [11, "Quel lien entre la chaleur latente molaire L_ce et l'enthalpie de changement d'état physique ?", "L_ce = Δ_{ce}H(T_ce) : une chaleur latente molaire de changement d'état physique est une enthalpie de changement d'état physique.\n(On identifie ΔH = Q_p avec Q = n·L_ce du chapitre 1.)"],
+    // savoirs 12 et 13 : signe des enthalpies de changement d'état physique
+    [12, "Signe des enthalpies de fusion, de vaporisation et de sublimation d'un corps pur ? Pourquoi ?", "Positif : Δ_{fus}H(T_fus), Δ_{vap}H(T_vap) et Δ_{sub}H(T_sub) > 0.\nLa rupture des liaisons intermoléculaires nécessite un apport de chaleur."],
+    [12, "Signe des enthalpies de solidification, de liquéfaction et de condensation solide d'un corps pur ? Pourquoi ?", "Négatif : Δ_{sol}H(T_sol), Δ_{liq}H(T_liq) et Δ_{cds}H(T_cds) < 0.\nLa formation des liaisons intermoléculaires libère de la chaleur."],
+    [13, "Relation entre les enthalpies de deux changements d'état physique « opposés » ?", "Elles sont de signes opposés :\nΔ_{sol}H(T_sol) = −Δ_{fus}H(T_fus)\nΔ_{liq}H(T_liq) = −Δ_{vap}H(T_vap)\nΔ_{cds}H(T_cds) = −Δ_{sub}H(T_sub)"],
+    [[9, 11, 13], "Exercice : ΔH_{i→f} quand n = 100 mol d'eau gazeuse à 100 °C deviennent de l'eau liquide à 100 °C sous 1 bar ? Commente le signe. (Δ_{vap}H(H2O, 373 K) = 44,0 kJ·mol^-1)", "La liquéfaction est le changement d'état physique opposé à la vaporisation :\nΔH_{i→f} = n·Δ_{liq}H(H2O, 373 K) = −n·Δ_{vap}H(H2O, 373 K)\nΔH_{i→f} = −100 × 44,0·10^3 = −4,4·10^6 J\nΔH_{i→f} < 0 : transformation exothermique."],
+    // limites du premier principe (pas dans la liste)
+    [HL, "Ces deux transformations sont spontanées. Le retour à l'état initial peut-il se faire spontanément ?", "Non : dans ces deux exemples, l'évolution spontanée se fait dans un seul sens. Le retour à l'état initial n'est jamais possible spontanément, même par un chemin différent.", limites(), limites(true)],
+    [HL, "Quelle est la limite du premier principe ?", "Il ne s'oppose pas au retour à l'état initial après une transformation spontanée : il ne fournit pas de critère pour prévoir le sens spontané d'une transformation.\nC'est le deuxième principe qui propose ce critère, associé à une nouvelle fonction thermodynamique : l'entropie."],
+    // savoir 14 : définition de l'entropie
+    [HL, "D'où vient le mot entropie ? Qui l'a introduit ?", "De la racine grecque trope, qui signifie changer de direction.\nTerme introduit par R. Clausius en 1856. L'entropie se note S."],
+    [14, "Relation qui définit l'entropie S, pour une transformation finie entre un état initial et un état final ?", "ΔS_{i→f} = ∫ δQ_rev/T, de i à f\nδQ_rev : chaleur échangée par le système avec le milieu extérieur selon un chemin réversible\nT : température du système\nÉlémentaire : dS = δQ_rev/T"],
+    // savoir 15 : propriétés de S
+    [15, "Quelles sont les propriétés de l'entropie S ?", "S s'exprime en J·K^-1.\nGrandeur extensive.\nFonction d'état."],
+    // savoir 16 : axiome de bilan appliqué à l'entropie
+    [16, "Axiome de bilan appliqué à l'entropie ?", "Transformation finie : ΔS = S_e + S_i\nTransformation élémentaire : dS = δ_{e}S + δ_{i}S\n(S est extensive, on peut donc lui appliquer l'axiome de bilan ; axiome : proposition non démontrée.)"],
+    [16, "Que représentent les deux termes S_e et S_i du bilan d'entropie ?", "S_e (δ_{e}S) : entropie d'échange, variation d'entropie due aux échanges avec le milieu extérieur.\nS_i (δ_{i}S) : entropie interne, variation d'entropie interne au système."],
+    [16, "S_e, S_i et ΔS dépendent-ils du chemin suivi par la transformation ?", "S_e et S_i (δ_{e}S et δ_{i}S) en dépendent.\nΔS et dS n'en dépendent pas : S est une fonction d'état."],
+    [16, "Caractéristique du terme S_i pour une transformation réelle ? Conséquence pour S ?", "S_i ≠ 0 : l'entropie n'est pas une grandeur conservative (sa variation n'est pas due uniquement aux échanges avec le milieu extérieur).\nLe deuxième principe donne le signe de S_i."],
+    // savoir 17 : deuxième principe
+    [17, "Énonce le deuxième principe de la thermodynamique, appliqué au terme S_i.", "Deuxième principe, ou principe d'évolution :\ntransformation irréversible, donc réelle : S_i > 0 (δ_{i}S > 0) ;\ntransformation réversible, donc fictive : S_i = 0 (δ_{i}S = 0)."],
+    [17, "Critère d'évolution spontanée appliqué au terme S_i ?", "Une transformation est spontanée (donc irréversible) si S_i > 0 : elle s'accompagne d'une création d'entropie."],
+    [17, "À quoi est due la création d'entropie lors d'une transformation spontanée ?", "À des phénomènes irréversibles internes au système : frottements mécaniques, frottements visqueux, inhomogénéité de température, de pression…"],
+    [HL, "Pourquoi introduit-on l'enthalpie libre G, plutôt que d'utiliser le terme S_i ?", "S_i n'est pas évident à calculer.\nOn introduit une nouvelle fonction, l'enthalpie libre G, associée à un critère qui identifie facilement la spontanéité des transformations isobares et isothermes."],
+    // savoir 18 : changement de température isobare d'un corps pur
+    [18, "Calcul de ΔS lors d'un changement de température isobare : pourquoi δQ = n·C_p·dT vaut-il pour une transformation réversible ou irréversible ?", "Une chaleur échangée à pression constante est égale à une variation d'enthalpie, qui ne dépend pas de la nature de la transformation.\nDonc dS = δQ_rev/T = n·C_p·dT/T"],
+    [18, "ΔS_{i→f} lors d'un changement de température isobare d'une quantité n de corps pur, si C_p dépend de T ?", "ΔS_{i→f} = n·∫ C_p·dT/T, de T_i à T_f\nIl faut déterminer la primitive de la fonction C_p(T)/T pour calculer l'intégrale."],
+    [18, "ΔS_{i→f} lors d'un changement de température isobare d'une quantité n de corps pur, si C_p est constante sur [T_i ; T_f] ?", "ΔS_{i→f} = n·C_p·ln(T_f/T_i)\n(car ∫ dT/T de T_i à T_f vaut ln(T_f/T_i))"],
+    // savoir 19 : changement d'état physique d'un corps pur
+    [19, "ΔS_{i→f} lors du changement d'état physique d'une quantité n de corps pur, à la température T_ce sous une pression donnée ?", "ΔS_{i→f} = n·L_ce/T_ce = n·Δ_{ce}H(T_ce)/T_ce\nL_ce : chaleur latente de changement d'état physique à T_ce, sous une pression constante donnée (L_ce = Δ_{ce}H(T_ce)).\nValable pour une transformation réversible ou irréversible."],
+    [19, "Comment obtient-on ΔS_{i→f} = n·L_ce/T_ce pour un changement d'état physique ?", "Le changement d'état se fait à température constante T_ce :\nΔS_{i→f} = ∫ δQ_rev/T = (1/T_ce)·∫ δQ_rev = Q_rev/T_ce\navec Q = n·L_ce (chapitre 1)."],
+    [HL, "Variation d'entropie d'un système isolé ?", "Il n'échange rien avec le milieu extérieur : S_e = 0, donc ΔS = S_i.\nDeuxième principe : S_i ≥ 0, donc ΔS ≥ 0.\nTransformation irréversible, donc réelle : ΔS > 0, l'entropie augmente.\nTransformation réversible : ΔS = 0, elle ne varie pas."],
+    // savoir 20 : troisième principe
+    [20, "Énonce le troisième principe de la thermodynamique (principe de Nernst).", "La valeur de l'entropie de tout corps pur dans l'état de cristal parfait (parfaitement ordonné) est nulle à la température de 0 K :\nS(corps pur (cristal parfait), 0 K) = 0 J·K^-1·mol^-1"],
+    [20, "Pourquoi parle-t-on d'entropie « absolue » pour un corps pur ?", "Il existe une échelle absolue de l'entropie d'un corps pur (et non relative comme pour H ou U) : le troisième principe fixe l'origine de cette échelle."],
+    [20, "Unité de l'entropie absolue d'un corps pur ?", "J·K^-1·mol^-1\n(L'entropie S d'un système s'exprime en J·K^-1.)"],
+    [[4, 17, 20], "Quel principe appelle-t-on principe de conservation ? principe d'évolution ? principe de Nernst ?", "Premier principe : principe de conservation.\nDeuxième principe : principe d'évolution.\nTroisième principe : principe de Nernst."],
+    // savoir 21 : entropie absolue et désordre moléculaire
+    [21, "Que mesure l'entropie absolue d'un corps pur ?", "Le désordre à l'échelle moléculaire (ou désordre moléculaire) dans la matière."],
+    [21, "Comment varie l'entropie absolue d'un corps pur avec la température, entre deux changements d'état physique ?", "Elle augmente progressivement avec T : l'agitation moléculaire s'accroît quand la température augmente."],
+    [21, "Comment varie l'entropie absolue d'un corps pur lors d'un changement d'état physique ?", "Elle augmente brusquement : le changement d'état physique (fusion, vaporisation) augmente très fortement le désordre moléculaire."],
+    [21, "Signe de l'entropie absolue d'un corps pur ?", "Elle est ≥ 0 (nulle pour un cristal parfait à 0 K, d'après le troisième principe)."],
+    [21, "Signe de ΔS lors d'une transformation qui augmente le désordre moléculaire ? Qui le diminue ?", "Augmentation du désordre moléculaire : ΔS > 0.\nDiminution du désordre moléculaire : ΔS < 0."],
+    // exercices d'application sur l'entropie
+    [[18, 21], "Exercice : ΔS_{i→f} quand n = 10,0 mol d'eau liquide passent de 25 °C à 60 °C sous 1 bar ? Commente le signe. (C_p(H2O(l)) = 75,3 J·mol^-1·K^-1)", "ΔS_{i→f} = n·C_p·ln(T_f/T_i), températures en K\nΔS_{i→f} = 10,0 × 75,3 × ln((60 + 273)/(25 + 273)) = 10,0 × 75,3 × ln(333/298) = 8,36·10^1 J·K^-1\nΔS_{i→f} > 0 : la transformation s'accompagne d'une augmentation du désordre moléculaire."],
+    [[13, 19, 21], "Exercice : ΔS_{i→f} quand m = 180 g d'eau liquide à 0 °C deviennent de la glace à 0 °C sous 1 bar ? Commente le signe. (M(H2O) = 18,0 g·mol^-1 ; L_fus(H2O) = 6,0 kJ·mol^-1 à T_fus = 0 °C)", "La solidification est le changement d'état physique opposé à la fusion :\nΔS_{i→f} = (m/M)·L_sol/T_sol = −(m/M)·L_fus/T_fus\nΔS_{i→f} = −(180/18,0) × 6,0/273 = −2,2·10^-1 kJ·K^-1\nΔS_{i→f} < 0 : la transformation s'accompagne d'une diminution du désordre moléculaire."],
+    [21, "Exercice : courbe S(T) d'un corps pur. Identifie T_1 et T_2, et l'état physique du corps pur dans chaque domaine.", "T_1 = T_fus (fusion) et T_2 = T_vap (vaporisation).\nDe 0 K à T_1 : état solide ; de T_1 à T_2 : état liquide ; au-delà de T_2 : état gazeux.", courbeS("etats"), courbeS("etats", true)],
+    [21, "Exercice : courbe S(T) d'un corps pur. Comment évolue S sur les portions marquées ? Pourquoi ?", "Augmentation progressive de S (de 0 K à T_1, de T_1 à T_2 et au-delà de T_2), due à l'accroissement de l'agitation moléculaire provoqué par l'augmentation de température.", courbeS("pentes"), courbeS("pentes", true)],
+    [21, "Exercice : courbe S(T) d'un corps pur. Que se passe-t-il à T_1 et à T_2 ?", "Brusque augmentation de S (Δ_{fus}S à T_1, Δ_{vap}S à T_2), liée à l'augmentation très importante du désordre moléculaire due au changement d'état physique : fusion à T_1 puis vaporisation à T_2.", courbeS("sauts"), courbeS("sauts", true)],
+    [21, "Exercice : signe de ΔS lors de la dissolution d'un morceau de sucre dans du café ?", "ΔS > 0 : augmentation du désordre moléculaire."],
+    [21, "Exercice : signe de ΔS lors de la formation d'un glaçon dans un freezer ?", "ΔS < 0 : diminution du désordre moléculaire."],
+    [21, "Exercice : signe de ΔS lors de la vaporisation d'une goutte d'éthanol ?", "ΔS > 0 : augmentation du désordre moléculaire."],
+    [21, "Exercice : signe de ΔS lors de la formation de vapeur d'eau au-dessus d'une casserole d'eau bouillante ?", "ΔS > 0 : augmentation du désordre moléculaire."],
+    [21, "Exercice : signe de ΔS lors de la formation de cristaux de chlorure d'ammonium au contact entre des vapeurs d'ammoniaque et de chlorure d'hydrogène ?", "ΔS < 0 : diminution du désordre moléculaire."],
+    // savoirs 22, 23 et 24 : enthalpie libre G
+    [22, "Comment s'appelle la fonction thermodynamique G ? Quelle relation la définit ?", "L'enthalpie libre : G = H − TS\nH, T et S : enthalpie, température et entropie du système."],
+    [23, "Quelles sont les propriétés de l'enthalpie libre G ?", "G s'exprime en J.\nFonction d'état.\nGrandeur extensive.\nG n'est pas une grandeur conservative, car S ne l'est pas."],
+    [[1, 7, 16, 23], "Parmi U, H, S et G, lesquelles sont des grandeurs conservatives ?", "U et H, comme E.\nS ne l'est pas (S_i ≠ 0 pour une transformation réelle), donc G non plus."],
+    [24, "Critère d'évolution spontanée d'un système fermé appliqué à G ? Dans quelles conditions ?", "Transformation isobare et isotherme où n'intervient que le travail de la force de pression extérieure : l'évolution d'un système fermé est spontanée si ΔG < 0.\n(On le montre à partir du deuxième principe.)"],
+    [24, "Conséquence du critère ΔG < 0 : comment évolue G lors de l'évolution spontanée d'un système fermé ?", "G diminue. Quand G atteint sa valeur minimale, le système est parvenu à un état d'équilibre.", "", courbeG()],
+  ]) },
+];
+
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
-const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1];
+const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2];
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
 // depuis la version 5 : on ne garde que les fonctions chimiques.
@@ -743,7 +931,7 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 11;
+const DECK_VERSION = 12;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 // matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre,
