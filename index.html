@@ -2005,8 +2005,20 @@ const RECHERCHE_CMIN = [
     demiEq(eq) + (obs ? insec(`\nCe qu'on observe : `) + obs.replace(/ /g, "\u00a0") : ""), "", dessin]) },
 ];
 
+// ---------- paquet « Chimie organique › Nomenclature › Préfixes des chaînes carbonées » ----------
+// Le préfixe qui donne le nombre de carbones de la chaîne principale, de 1 à 10 : une carte par préfixe.
+// Recto : le nombre de carbones ; verso : le préfixe, puis l'alcane correspondant et sa formule brute (CnH2n+2).
+const PREFIXES = "Préfixes des chaînes carbonées";
+const PREFIXES_CARTES = ["méth", "éth", "prop", "but", "pent", "hex", "hept", "oct", "non", "déc"];
+const formuleAlcane = n => `C${n > 1 ? n : ""}H${2 * n + 2}`;
+const NOMENCLATURE_PREFIXES = [
+  { version: 19, mat: "Chimie organique", part: "Nomenclature", cartes: PREFIXES_CARTES.map((p, i) => [PREFIXES,
+    insec(`Chaîne carbonée à ${i + 1} carbone${i ? "s" : ""} : quel préfixe ?`),
+    insec(`${p}-\nAlcane : ${p}ane, ${formuleAlcane(i + 1)}`)]) },
+];
+
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
-const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3, ...THERMO_S3_C4, ...THERMO_S3_C5, ...THERMO_S3_C6, ...RECHERCHE_OXR, ...RECHERCHE_CMIN];
+const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3, ...THERMO_S3_C4, ...THERMO_S3_C5, ...THERMO_S3_C6, ...RECHERCHE_OXR, ...RECHERCHE_CMIN, ...NOMENCLATURE_PREFIXES];
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
 // depuis la version 5 : on ne garde que les fonctions chimiques.
@@ -2024,7 +2036,7 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 18;
+const DECK_VERSION = 19;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 // matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre,
