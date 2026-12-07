@@ -1869,8 +1869,107 @@ const THERMO_S3_C6 = [
   ].map(([sv, q, a, ...img]) => [sv, soude(q), soude(a), ...img])) },
 ];
 
+// ---------- paquet « Chimie organique › Recherche › Oxydoréduction » : nombre d'oxydation (n.o.) d'un carbone ----------
+// D'après la fiche méthode « calculer le nombre d'oxydation d'un carbone » : une fiche d'introduction (la règle de comptage),
+// puis une carte par exemple du tableau des valeurs de référence (R désigne une chaîne carbonée).
+// Recto : formule développée autour du carbone étudié, entouré en violet, et « n.o. = ? ».
+// Verso : le même dessin, la valeur de chaque liaison en pastille (−1 bleu, 0 gris, +1 à +3 rouge) et le n.o. du carbone.
+const OXR = "Oxydoréduction";
+const NO_COUL = { "-1": ["#185FA5", "#E6F1FB"], "0": ["#5F5E5A", "#F1EFE8"], "1": ["#993C1D", "#FAECE7"], c: ["#534AB7", "#EEEDFE"] };
+const coulNO = v => NO_COUL[Math.sign(v)];
+const signeNO = v => v > 0 ? "+" + v : v < 0 ? "−" + -v : "0";
+// valeur d'une liaison C–X : le doublet va au plus électronégatif. −1 si X l'est moins que C (H, Li, Mg),
+// +1 s'il l'est plus (O, N, halogènes), 0 pour C–C ; une double liaison compte deux fois, une triple trois fois
+const valeurNO = (t, n) => /^(H|Li|Mg)/.test(t) ? -n : /^(O|N|Cl|Br|F|S|I)/.test(t) ? n : 0;
+// pastille arrondie centrée en (x, y) ; le <g> qui l'entoure donne le gras et le centrage du texte
+const largeurP = (t, fs) => [...t].reduce((s, ch) => s + (". ".includes(ch) ? .3 : .6), 0) * fs;
+const pastilleNO = (x, y, t, [col, bg], fs = 12, w = largeurP(t, fs) + 12, h = fs + 7) =>
+  `<rect x="${fx(x - w / 2)}" y="${fx(y - h / 2)}" width="${fx(w)}" height="${h}" rx="${h / 2}" fill="${bg}" stroke="${col}" stroke-width="1.2"/><text x="${fx(x)}" y="${fx(y)}" fill="${col}" font-size="${fs}">${t}</text>`;
+const RC_NO = 13, LN_NO = 62;   // rayon du cercle du carbone étudié, longueur d'une liaison
+// le carbone étudié est en (0, 0) ; ses liaisons : [direction en degrés, atome lié, ordre de la liaison, côté de la pastille, suite]
+// côté 1 : la pastille est à gauche du trait en partant du carbone (elles tournent autour sans se toucher) ; −1 : à droite.
+// suite(s, p) dessine ce qui est accroché à l'atome lié (le reste d'un alcène, d'un alcyne).
+// Rend le n.o. et les deux dessins, dans un cadre d'au moins 314 × 162 (la place que prend la plus grande carte) : toutes gardent la même échelle.
+function noC(liaisons){
+  const s = topo(), C = [0, 0];
+  s.at(C, "C");
+  let no = 0;
+  const bulles = liaisons.map(([deg, t, n = 1, cote = 1, suite]) => {
+    const p = s.bond(C, go(C, deg, LN_NO), [0, 0, 2, 4][n], RC_NO + 2, T);
+    s.at(p, t);
+    if (suite) suite(s, p);
+    // la pastille, un peu au-delà du milieu du trait pour laisser respirer le carbone
+    const v = valeurNO(t, n), txt = signeNO(v), w = largeurP(txt, 13) + 12, h = 20, m = (RC_NO + 2 + LN_NO - T) / 2 + 2;
+    const r = deg * Math.PI / 180, a = (deg - 90 * cote) * Math.PI / 180, nx = Math.cos(a), ny = Math.sin(a);
+    const d = w / 2 * Math.abs(nx) + h / 2 * Math.abs(ny) + 3 + (n > 1 ? 3 : 0);   // écart au trait (aux traits d'une liaison multiple)
+    no += v;
+    return { x: m * Math.cos(r) + d * nx, y: m * Math.sin(r) + d * ny, w, h, v, txt };
+  });
+  const F = frag(s), xs = [F.x0, F.x1, -RC_NO, RC_NO], ys = [F.y0, F.y1, -RC_NO, RC_NO];
+  bulles.forEach(b => { xs.push(b.x - b.w / 2, b.x + b.w / 2); ys.push(b.y - b.h / 2, b.y + b.h / 2); });
+  // le n.o. à droite du dessin, à la hauteur du carbone, avec la même largeur au recto (« ? ») et au verso
+  const tNO = "n.o. = " + signeNO(no), wR = largeurP(tNO, 15) + 18, xR = Math.max(...xs) + 14 + wR / 2;
+  xs.push(xR + wR / 2); ys.push(-13, 13);
+  const pad = 10, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) + pad - x0, h = Math.max(...ys) + pad - y0;
+  const W = Math.max(w, 314), H = Math.max(h, 162);
+  const dessin = verso => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${fx(x0 - (W - w) / 2)} ${fx(y0 - (H - h) / 2)} ${fx(W)} ${fx(H)}" width="${Math.round(W * 2)}" height="${Math.round(H * 2)}"><circle r="${RC_NO}" fill="${NO_COUL.c[1]}" stroke="${NO_COUL.c[0]}" stroke-width="1.6"/>${F.g}<g font-family="Helvetica, Arial, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">${verso ? bulles.map(b => pastilleNO(b.x, b.y, b.txt, coulNO(b.v), 13)).join("") : ""}${pastilleNO(xR, 0, verso ? tNO : "n.o. = ?", NO_COUL.c, 15, wR, 26)}</g></svg>`);
+  return { no, recto: dessin(false), verso: dessin(true) };
+}
+// le reste d'un alcène (R2C=) et d'un alcyne (R–C≡), accroché au carbone voisin du carbone étudié
+const NO_ALC = [180, "C", 2, 1, (s, p) => [120, -120].forEach(d => s.at(s.bond(p, go(p, d, LN_NO), 0, T, T), "R"))];
+const NO_ALY = [180, "C", 3, -1, (s, p) => s.at(s.bond(p, go(p, 180, LN_NO), 0, T, T), "R")];
+// fiche d'introduction : l'électronégativité (échelle de Pauling) décide de la valeur de chaque liaison C–X
+function echelleNO(){
+  const EL = [["Li", "0,98", -1], ["Mg", "1,31", -1], ["H", "2,20", -1], ["C", "2,55", 0], ["N", "3,04", 1], ["Cl", "3,16", 1], ["O", "3,44", 1]];
+  const X = i => 26 + 46 * i;
+  let g = texte(7, 9, "électronégativité croissante", { fs: 12, col: GRIS, ancre: "start" })
+    + `<path d="M7 22H315" stroke="${GRIS_CLAIR}" stroke-width="1.6"/><path d="M323 22l-9-4.5v9z" fill="${GRIS_CLAIR}"/>`, p = "";
+  EL.forEach(([t, chi, v], i) => { const [col, bg] = coulNO(v);
+    g += `<rect x="${X(i) - 19}" y="34" width="38" height="32" rx="6" fill="${bg}" stroke="${col}" stroke-width="1.4"/>` + texte(X(i), 50, t, { fs: 16, col, gras: true }) + texte(X(i), 78, chi, { fs: 11, col: GRIS }); });
+  [[0, 2, -1, "C–X : −1"], [3, 3, 0, "C–C : 0"], [4, 6, 1, "C–X : +1"]].forEach(([a, b, v, t]) => { const c = coulNO(v);
+    g += `<path d="M${X(a) - 17} 89v5H${X(b) + 17}v-5" fill="none" stroke="${c[0]}" stroke-width="1.4"/>`; p += pastilleNO((X(a) + X(b)) / 2, 110, t, c, 13); });
+  return svgURL(330, 124, g + `<g font-weight="700" text-anchor="middle" dominant-baseline="central">${p}</g>`);
+}
+// espaces insécables (« n.o. = −3 », « 3 × (−1) ») et pas de retour à la ligne après un tiret (« C–H », « R–CH2–OH ») :
+// le lot les met dans les questions et les réponses
+const noTxt = t => soude(insec(t)).replace(/ × /g, " × ").replace(/–(?=\S)/g, "–⁠");
+const Q_INTRO_NO = noTxt("Oxydoréduction : comment trouver le nombre d'oxydation (n.o.) d'un carbone ?");
+INTRO_Q.add(Q_INTRO_NO);
+// [nom, exemple, liaisons du carbone étudié, explication], dans l'ordre du tableau ; le n.o. est calculé à partir des liaisons
+const NO_CARTES = [
+  ["Méthane", "CH4", [[0, "H"], [-90, "H"], [180, "H"], [90, "H"]], "Quatre liaisons C–H, soit 4 × (−1) = −4.\nC'est le carbone le plus réduit possible."],
+  ["CH3 en bout de chaîne", "R–CH3", [[180, "R"], [-90, "H"], [0, "H"], [90, "H"]], "Trois liaisons C–H et une liaison C–C, soit 3 × (−1) + 0 = −3."],
+  ["CH2 dans une chaîne", "R–CH2–R", [[180, "R"], [0, "R"], [-90, "H"], [90, "H"]], "Deux liaisons C–H et deux liaisons C–C, soit 2 × (−1) + 2 × 0 = −2."],
+  ["CH dans une chaîne", "R3CH", [[180, "R"], [0, "R"], [90, "R"], [-90, "H"]], "Une liaison C–H et trois liaisons C–C, soit −1 + 3 × 0 = −1."],
+  ["Carbone quaternaire", "R4C", [[180, "R"], [0, "R"], [-90, "R"], [90, "R"]], "Quatre liaisons C–C, soit 4 × 0 = 0.\nCarbone lié seulement à des C et des H : n.o. = −(nombre de H), soit CH3 −3, CH2 −2, CH −1, C 0."],
+  ["Alcène, carbone =CH2", "R2C=CH2", [NO_ALC, [-60, "H"], [60, "H"]], "Une double liaison C=C et deux liaisons C–H, soit 0 + 2 × (−1) = −2.\nC=C compte 0 : les deux atomes sont des carbones."],
+  ["Alcène, carbone =CHR", "R2C=CHR", [NO_ALC, [-60, "H"], [60, "R"]], "Une double liaison C=C, une liaison C–H et une liaison C–C, soit 0 − 1 + 0 = −1."],
+  ["Alcène, carbone =CR2", "R2C=CR2", [NO_ALC, [-60, "R"], [60, "R"]], "Une double liaison C=C et deux liaisons C–C, soit 0 + 2 × 0 = 0.\nComme pour les alcanes : n.o. = −(nombre de H)."],
+  ["Alcyne, carbone ≡CH", "R–C≡C–H", [NO_ALY, [0, "H"]], "Une triple liaison C≡C et une liaison C–H, soit 0 + (−1) = −1."],
+  ["Alcyne, carbone ≡CR", "R–C≡C–R", [NO_ALY, [0, "R"]], "Une triple liaison C≡C et une liaison C–C, soit 0 + 0 = 0."],
+  ["Alcool primaire", "R–CH2–OH", [[180, "R"], [0, "OH"], [-90, "H"], [90, "H"]], "Une liaison C–O, deux liaisons C–H et une liaison C–C, soit +1 + 2 × (−1) + 0 = −1."],
+  ["Alcool secondaire", "R2CH–OH", [[180, "R"], [0, "OH"], [-90, "H"], [90, "R"]], "Une liaison C–O, une liaison C–H et deux liaisons C–C, soit +1 − 1 + 2 × 0 = 0."],
+  ["Alcool tertiaire", "R3C–OH", [[180, "R"], [0, "OH"], [-90, "R"], [90, "R"]], "Une liaison C–O et trois liaisons C–C, soit +1 + 3 × 0 = +1.\nAlcool primaire, secondaire, tertiaire : −1, 0, +1 (un H de moins à chaque fois)."],
+  ["Halogénoalcane primaire", "R–CH2–Cl", [[180, "R"], [0, "Cl"], [-90, "H"], [90, "H"]], "Une liaison C–Cl, deux liaisons C–H et une liaison C–C, soit +1 + 2 × (−1) + 0 = −1.\nComme l'alcool primaire : Cl, comme O, est plus électronégatif que C."],
+  ["Aldéhyde", "R–CHO", [[-90, "O", 2], [150, "R"], [30, "H"]], "Une double liaison C=O, une liaison C–H et une liaison C–C, soit +2 − 1 + 0 = +1."],
+  ["Cétone", "R–CO–R", [[-90, "O", 2], [150, "R"], [30, "R"]], "Une double liaison C=O et deux liaisons C–C, soit +2 + 2 × 0 = +2."],
+  ["Acide carboxylique", "R–COOH", [[-90, "O", 2], [150, "R"], [30, "OH"]], "Une double liaison C=O, une liaison C–O et une liaison C–C, soit +2 + 1 + 0 = +3.\nMême n.o. pour un ester (R–COOR') ou un amide (R–CONH2) : C–O et C–N comptent +1."],
+  ["Nitrile", "R–C≡N", [[180, "R", 1, -1], [0, "N", 3]], "Une triple liaison C≡N et une liaison C–C, soit +3 + 0 = +3.\nMême n.o. que l'acide : l'hydrolyse d'un nitrile en acide n'est pas une oxydoréduction."],
+  ["Dioxyde de carbone", "CO2", [[180, "O", 2, -1], [0, "O", 2]], "Deux doubles liaisons C=O, soit 2 × (+2) = +4.\nC'est le carbone le plus oxydé possible."],
+  ["Organomagnésien", "R–CH2–MgBr", [[180, "R"], [0, "MgBr"], [-90, "H"], [90, "H"]], "Une liaison C–Mg, deux liaisons C–H et une liaison C–C, soit −1 + 2 × (−1) + 0 = −3.\nMg est moins électronégatif que C : C–Mg compte −1. Formé à partir de R–CH2–Br (−1), le carbone a été réduit."],
+  ["Méthyllithium", "CH3–Li", [[180, "H"], [0, "Li"], [-90, "H"], [90, "H"]], "Une liaison C–Li et trois liaisons C–H, soit −1 + 3 × (−1) = −4.\nLi est moins électronégatif que C : C–Li compte −1, comme C–H. Même n.o. que le méthane."],
+];
+const NO_ECHELLE = echelleNO();
+const RECHERCHE_OXR = [
+  { version: 17, mat: "Chimie organique", part: "Recherche", cartes: [
+    [OXR, Q_INTRO_NO, noTxt("On fait apparaître les 4 liaisons du carbone (H compris), puis on les compte une par une : le doublet de chaque liaison va à l'atome le plus électronégatif des deux.\nC–H, C–Li, C–Mg : −1 (le carbone garde le doublet).\nC–C : 0 (partage égal). R est une chaîne carbonée : C–R compte aussi 0.\nC–O, C–N, C–Cl : +1 (l'autre atome prend le doublet).\nUne double liaison compte deux fois, une triple trois fois : C=O vaut +2, C≡N vaut +3, C=C vaut 0.\nn.o. = somme des liaisons + charge formelle du carbone (carbocation +1, carbanion −1, radical 0).\nIl va de −4 (CH4) à +4 (CO2) : plus il est grand, plus le carbone est oxydé."), NO_ECHELLE],
+    ...NO_CARTES.map(([nom, f, liaisons, txt]) => { const d = noC(liaisons);
+      return [OXR, noTxt(`${nom} (${f}) : quel est le n.o. du carbone entouré ?`), noTxt(`n.o. = ${signeNO(d.no)}\n${txt}`), d.recto, d.verso]; }),
+  ]},
+];
+
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
-const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3, ...THERMO_S3_C4, ...THERMO_S3_C5, ...THERMO_S3_C6];
+const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3, ...THERMO_S3_C4, ...THERMO_S3_C5, ...THERMO_S3_C6, ...RECHERCHE_OXR];
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
 // depuis la version 5 : on ne garde que les fonctions chimiques.
@@ -1888,7 +1987,7 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 16;
+const DECK_VERSION = 17;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 // matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre,
