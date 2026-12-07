@@ -1968,8 +1968,45 @@ const RECHERCHE_OXR = [
   ]},
 ];
 
+// ---------- paquet « Chimie organique › Recherche › Couples minéraux à connaître » ----------
+// Les couples oxydant / réducteur minéraux du tableau à connaître : une carte par couple, dans l'ordre du tableau.
+// Recto : le couple ; verso : sa demi-équation et, quand il y a quelque chose à voir, ce qu'on observe,
+// dessiné au-dessus : le tube avant, une flèche, le tube après (couleur de la solution, solide au fond, bulles de gaz).
+const CMIN = "Couples minéraux à connaître";
+const TUBE_COUL = { orange: "#ef8a22", vert: "#3f9a5c", violet: "#7d2b8b", incolore: "#edf2f6", brun: "#6e4524" };
+// tube à essai centré en cx, rempli de la solution (couleur coul) ; solide : couleur du dépôt au fond ; bulles : un gaz se dégage. Son nom dessous.
+function tube(cx, nom, coul = nom, { solide, bulles } = {}){
+  const r = 17, haut = 10, bas = 82, niveau = 36;
+  let g = `<path d="M${cx - r} ${niveau}V${bas}A${r} ${r} 0 0 0 ${cx + r} ${bas}V${niveau}Z" fill="${TUBE_COUL[coul]}"/>`;
+  if (solide) g += `<path d="M${cx - r} ${bas}Q${cx} ${bas - 12} ${cx + r} ${bas}A${r} ${r} 0 0 1 ${cx - r} ${bas}Z" fill="${TUBE_COUL[solide]}"/>`;
+  if (bulles) g += [[-6, 86, 3.2], [6, 74, 2.8], [-4, 62, 2.6], [7, 51, 2.2], [-6, 42, 2], [2, 27, 1.8], [-3, 16, 1.5]]
+    .map(([dx, y, rb]) => `<circle cx="${cx + dx}" cy="${y}" r="${rb}" fill="#ffffff" stroke="${GRIS}" stroke-width="1.2"/>`).join("");
+  g += `<path d="M${cx - r - 5} ${haut}H${cx - r}V${bas}A${r} ${r} 0 0 0 ${cx + r} ${bas}V${haut}H${cx + r + 5}" fill="none" stroke="${GRIS}" stroke-width="2"/>`;
+  return g + texte(cx, 118, nom, { fs: 13, gras: true });
+}
+// ce qu'on observe : [nom, couleur, options] du tube avant puis du tube après, reliés par une flèche ; un seul tube si rien ne change de couleur
+const dessinObs = (...tubes) => svgURL(310, 130, tubes.length === 1 ? tube(155, ...tubes[0])
+  : tube(95, ...tubes[0]) + fleche(126, 58, 186, 58, GRIS_CLAIR) + tube(215, ...tubes[1]));
+// [couple, demi-équation, ce qu'on observe, dessin], dans l'ordre du tableau ; rien à observer pour O2 / H2O et H2O2 / H2O
+const CMIN_CARTES = [
+  ["Cr2O7^{2-} / Cr^{3+}", "Cr2O7^{2-} + 14 H^+ + 6 e^- = 2 Cr^{3+} + 7 H2O", "orange → vert", dessinObs(["orange"], ["vert"])],
+  ["MnO4^- / Mn^{2+} (milieu acide)", "MnO4^- + 8 H^+ + 5 e^- = Mn^{2+} + 4 H2O", "violet → incolore", dessinObs(["violet"], ["incolore"])],
+  ["MnO4^- / MnO2 (milieu neutre ou basique)", "MnO4^- + 2 H2O + 3 e^- = MnO2 + 4 HO^-", "violet → solide brun", dessinObs(["violet"], ["solide brun", "incolore", { solide: "brun" }])],
+  ["O2 / H2O", "O2 + 4 H^+ + 4 e^- = 2 H2O"],
+  ["H2O2 / H2O", "H2O2 + 2 H^+ + 2 e^- = 2 H2O"],
+  ["H^+ / H2", "2 H^+ + 2 e^- = H2", "dégagement gazeux", dessinObs(["dégagement gazeux", "incolore", { bulles: true }])],
+];
+// sur un écran étroit, une demi-équation ne se coupe qu'avant le signe = : chaque membre reste sur sa ligne.
+// Pas de retour à la ligne au milieu de « demi-équation », ni de ce qu'on observe (« violet → solide brun ») non plus.
+const demiEq = eq => insec(eq).replace(/ \+ /g, "\u00a0+\u00a0").replace("\u00a0=\u00a0", " =\u00a0");
+const RECHERCHE_CMIN = [
+  { version: 18, mat: "Chimie organique", part: "Recherche", cartes: CMIN_CARTES.map(([couple, eq, obs, dessin = ""]) => [CMIN,
+    insec(`Couple ${couple} : demi-\u2060équation${obs ? " et ce qu'on observe" : ""} ?`),
+    demiEq(eq) + (obs ? insec(`\nCe qu'on observe : `) + obs.replace(/ /g, "\u00a0") : ""), "", dessin]) },
+];
+
 // tous les lots, dans l'ordre (l'ordre fixe les identifiants des cartes : ajouter à la fin)
-const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3, ...THERMO_S3_C4, ...THERMO_S3_C5, ...THERMO_S3_C6, ...RECHERCHE_OXR];
+const LOTS = [...FONCTIONS, ...BENZENE, ...ARYLES, ...PKAS, ...ARENES, ...PKA_INTRO, ...THERMO_S3_C1, ...THERMO_S3_C2, ...THERMO_S3_C3, ...THERMO_S3_C4, ...THERMO_S3_C5, ...THERMO_S3_C6, ...RECHERCHE_OXR, ...RECHERCHE_CMIN];
 // questions du premier paquet (chimie générale), retirées à la mise à jour si jamais révisées
 const OLD_Q = ["Que représentent Z et A dans la notation d'un noyau ?","Qu'est-ce que deux isotopes ?","Configuration électronique de l'oxygène (Z = 8) ?","Combien d'électrons de valence a le chlore (Z = 17) ?","Valeur de la constante d'Avogadro ?","Relation entre masse, quantité de matière et masse molaire ?","Masse molaire de l'eau H2O ?","Formule de la concentration en quantité de matière ?","Définition d'un acide selon Brønsted ?","Formule du pH d'une solution ?","Que vaut le produit ionique de l'eau à 25 °C ?","Une solution de pH 3 est-elle acide, neutre ou basique ?","Qu'est-ce qu'un oxydant ?","Moyen mnémotechnique pour oxydation / réduction ?","Formule brute de l'éthanol ?","Quel groupe caractéristique définit un acide carboxylique ?"];
 // depuis la version 5 : on ne garde que les fonctions chimiques.
@@ -1987,7 +2024,7 @@ function dropDefaults(st){
   st.cards = st.cards.filter(c => { if (!isDropped(c)) return true; st.deleted[c.id] = Math.max(now, (c.t || 0) + 1); return false; });
   return st.cards.length !== before;
 }
-const DECK_VERSION = 17;
+const DECK_VERSION = 18;
 
 const LEVELS = ["Nouv.","Niv. 2","Niv. 3","Niv. 4","Acquis"];
 // matières de l'onglet Réviser, dans cet ordre. Une carte appartient à une matière, puis à un chapitre,
